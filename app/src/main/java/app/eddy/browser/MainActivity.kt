@@ -256,21 +256,22 @@ class MainActivity : ComponentActivity() {
             extra += Intent(MediaStore.ACTION_VIDEO_CAPTURE)
             hasCameraIntent = true
         }
+        val allowMultiple = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
         if (wantsPhoto) {
-            extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
-                type = "image/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
-            }
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
         }
         if (wantsVideo) {
-            extra += Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).apply {
-                type = "video/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
-            }
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
         }
-        extra += filePickerIntent(Intent.ACTION_GET_CONTENT, params)
+        val getContent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = if (wantsPhoto && !wantsVideo && accepts.contains("image") && !accepts.contains("*/*")) "image/*" else "*/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        val openDoc = filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params)
+        extra += openDoc
         val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
-        else Intent.createChooser(filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params), params.title ?: str(R.string.choose_file))
+        else Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
             .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
         try {
             fileLauncher.launch(intent)
