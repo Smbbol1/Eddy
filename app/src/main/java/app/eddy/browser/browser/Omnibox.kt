@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -40,31 +39,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.NorthWest
+import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,7 +75,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -92,21 +89,18 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.eddy.browser.ui.animation.effectSpring
 import app.eddy.browser.ui.animation.rememberHaptics
 import app.eddy.browser.ui.animation.spatialSpring
-import app.eddy.browser.ui.components.SiteIcon
 import app.eddy.browser.ui.components.EddyIconButton
+import app.eddy.browser.ui.components.SiteIcon
 import app.eddy.browser.ui.theme.Dimens
 import app.eddy.browser.ui.theme.UrlTextStyle
 import app.eddy.browser.util.UrlUtils
 
-private val PillShape = RoundedCornerShape(26.dp)
+private val PillShape = RoundedCornerShape(0.dp)
 
-/**
- * The single browsing bar: back, address, tab switcher, menu. While scrolling down it shrinks to a slim
- * domain-only pill; tapping that restores it. Forward, reload and new tab live in the menu.
- */
 @Composable
 fun BrowserBar(
     settings: app.eddy.browser.data.models.Settings,
@@ -123,7 +117,9 @@ fun BrowserBar(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val height by animateDpAsState(if (compact) Dimens.omniboxHeightCompact else Dimens.omniboxHeight, spatialSpring(), label = "barHeight")
+    val customRow2Height = settings.row2HeightDp.coerceIn(2f, 28f).dp
+    val scale2 = (settings.row2HeightDp.coerceIn(2f, 28f) / 28f).coerceIn(0.05f, 1f)
+    val height by animateDpAsState(if (compact) Dimens.omniboxHeightCompact else customRow2Height, spatialSpring(), label = "barHeight")
     val progress by animateFloatAsState(if (tab?.isLoading == true) tab.progress / 100f else 0f, effectSpring(), label = "progress")
     val loadingColor = MaterialTheme.colorScheme.primary
     val home = tab == null || tab.isHome
@@ -141,7 +137,6 @@ fun BrowserBar(
     ) {
         Box(
             Modifier.fillMaxSize()
-                // Progress is drawn over the content because the Surface paints its own background first.
                 .drawWithContent {
                     drawContent()
                     if (progress > 0f && progress < 1f) {
@@ -154,9 +149,16 @@ fun BrowserBar(
                     label, Modifier.align(Alignment.Center).clickable(role = Role.Button, onClickLabel = str(R.string.show_toolbar), onClick = onExpand).fillMaxSize().wrapContentSize(),
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-            } else {
-                if (settings.row2HeightDp >= 5f) Row(Modifier.fillMaxSize().padding(horizontal = (4f * scale2).dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (settings.showBackButton) EddyIconButton(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), onBack, enabled = tab != null && (tab.canGoBack || !tab.isHome))
+            } else if (settings.row2HeightDp >= 5f) {
+                Row(Modifier.fillMaxSize().padding(horizontal = (4f * scale2).dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (settings.showBackButton) {
+                        Box(
+                            Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = tab != null && (tab.canGoBack || !tab.isHome), onClick = onBack),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
+                        }
+                    }
                     Row(
                         Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                             .clickable(role = Role.Button, onClickLabel = str(R.string.edit_address), onClick = onEdit),
@@ -165,20 +167,30 @@ fun BrowserBar(
                         if (tab != null && !home) SecurityButton(tab, tab.incognito, scale2, onSiteInfo)
                         else Icon(
                             if (tab?.incognito == true) Icons.Rounded.VisibilityOff else Icons.Rounded.Search, null,
-                            Modifier.padding(horizontal = 12.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary,
+                            Modifier.padding(horizontal = (6f * scale2).dp).size((16f * scale2).coerceAtLeast(2f).dp), tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             label, Modifier.weight(1f),
-                            style = UrlTextStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = UrlTextStyle.copy(fontSize = (13f * scale2).coerceAtLeast(2f).sp, lineHeight = (15f * scale2).coerceAtLeast(2f).sp),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (home) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         )
                         if (tab != null && !home && settings.showBlockingBadge && tab.shieldShown) BlockedBadge(tab.blockedCount, tab.siteBlockingOff, scale2, onSiteInfo)
-                        // Only shown while loading; reload lives in the menu and pull-to-refresh.
-                        if (tab?.isLoading == true) Box(Modifier.size((24f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onStop), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, str(R.string.stop_loading), Modifier.size((16f * scale2).coerceAtLeast(2f).dp)) }
+                        if (tab?.isLoading == true) {
+                            Box(Modifier.size((24f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onStop), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Close, str(R.string.stop_loading), Modifier.size((16f * scale2).coerceAtLeast(2f).dp))
+                            }
+                        }
                     }
-                    if (settings.showNewTabButton) EddyIconButton(Icons.Rounded.Add, str(R.string.new_tab), onNewTab)
-                    TabCountButton(tabCount, tab?.incognito == true, onTabs)
-                    EddyIconButton(Icons.Rounded.MoreVert, str(R.string.menu), onMenu)
+                    if (settings.showNewTabButton) {
+                        Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onNewTab), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Add, str(R.string.new_tab), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
+                        }
+                    }
+                    TabCountButton(tabCount, tab?.incognito == true, scale2, onTabs)
+                    Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.MoreVert, str(R.string.menu), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
+                    }
                 }
             }
         }
@@ -199,15 +211,23 @@ private fun SecurityButton(tab: BrowserTab, incognito: Boolean, scale: Float = 1
         Security.INSECURE, Security.ERROR -> MaterialTheme.colorScheme.error
         Security.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Row(Modifier.fillMaxHeight().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = (6f * scale).dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxHeight().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = (6f * scale).dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (tab.favicon != null && tab.security == Security.SECURE) {
             SiteIcon(tab.host, size = (16f * scale).coerceAtLeast(2f).dp, live = tab.favicon, modifier = Modifier.semantics { contentDescription = description })
         } else {
             Icon(icon, description, Modifier.size((16f * scale).coerceAtLeast(2f).dp), tint = tint)
         }
-        // A word next to the icon so "not secure" never depends on colour alone.
         if (tab.security == Security.INSECURE) {
-            Text(str(R.string.not_secure), Modifier.padding(start = (4f * scale).dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = (10f * scale).coerceAtLeast(2f).sp), color = tint, fontWeight = FontWeight.SemiBold)
+            Text(
+                str(R.string.not_secure),
+                Modifier.padding(start = (4f * scale).dp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = (10f * scale).coerceAtLeast(2f).sp),
+                color = tint,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -219,7 +239,6 @@ private fun BlockedBadge(count: Int, off: Boolean, scale: Float = 1f, onClick: (
             .padding(horizontal = (4f * scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // On: a light tint so it stays quiet. Off: crossed out in the error colour, so the state never rests on colour alone.
         val tint = if (off) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
         if (off) {
             Icon(Icons.Rounded.RemoveModerator, str(R.string.blocking_off_for_site), Modifier.size((14f * scale).coerceAtLeast(2f).dp), tint = tint)
@@ -231,18 +250,18 @@ private fun BlockedBadge(count: Int, off: Boolean, scale: Float = 1f, onClick: (
 }
 
 @Composable
-private fun TabCountButton(count: Int, incognito: Boolean, onClick: () -> Unit) {
+private fun TabCountButton(count: Int, incognito: Boolean, scale: Float = 1f, onClick: () -> Unit) {
     val haptics = rememberHaptics()
     val slide = spatialSpring<IntOffset>()
     val fade = effectSpring<Float>()
     Box(
-        Modifier.size(Dimens.touchTarget).clip(CircleShape)
+        Modifier.size((28f * scale).coerceAtLeast(4f).dp).clip(CircleShape)
             .clickable(role = Role.Button, onClickLabel = str(R.string.open_tab_switcher)) { haptics.tick(); onClick() }
             .semantics { contentDescription = plural(R.plurals.tab_count, count) },
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(26.dp).border(2.dp, if (incognito) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface, RoundedCornerShape(8.dp)),
+            Modifier.size((22f * scale).coerceAtLeast(3f).dp).border((1.5f * scale).coerceAtLeast(0.5f).dp, if (incognito) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface, RoundedCornerShape((6f * scale).dp)),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -250,16 +269,12 @@ private fun TabCountButton(count: Int, incognito: Boolean, onClick: () -> Unit) 
                 transitionSpec = { (slideInVertically(slide) { it } + fadeIn(fade)) togetherWith (slideOutVertically(slide) { -it } + fadeOut(fade)) },
                 label = "tabCount",
             ) { n ->
-                Text(if (n > 99) ":D" else "$n", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(if (n > 99) ":D" else "$n", style = MaterialTheme.typography.labelMedium.copy(fontSize = (11f * scale).coerceAtLeast(2f).sp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
 }
 
-/**
- * Expanded editing state: text field plus suggestions in one rounded surface that grows with its
- * content. Suggestions sit next to the keyboard when the toolbar is at the bottom.
- */
 @Composable
 fun OmniboxEditor(
     initialText: String,
@@ -277,15 +292,13 @@ fun OmniboxEditor(
     onSendAttachment: ((PastedAttachment, String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(0, initialText.length)))
+    var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(0, initialText.length))) }
     var attachment by remember { mutableStateOf<PastedAttachment?>(null) }
     val context = LocalContext.current
     val voice = rememberVoiceState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    // Dictation streams partial transcripts, and every one of them requeries the suggestions. Letting the
-    // list resize mid-hold would slide the field, and the finger would come off the mic button.
     val shown = if (voice.listening) remember(voice.listening) { suggestions } else suggestions
     val list = @Composable {
         if (shown.isNotEmpty()) {
@@ -307,7 +320,12 @@ fun OmniboxEditor(
                     val added = newVal.text.length - value.text.length
                     if (added >= txtThreshold && newVal.text.length >= txtThreshold) {
                         val att = SmartClipboardHelper.readClipboardAttachment(context, txtThreshold)
-                        if (att != null) attachment = att else { value = newVal; onTextChange(newVal.text) }
+                        if (att != null) {
+                            attachment = att
+                        } else {
+                            value = newVal
+                            onTextChange(newVal.text)
+                        }
                     } else {
                         value = newVal
                         onTextChange(newVal.text)
@@ -318,7 +336,15 @@ fun OmniboxEditor(
                 textStyle = UrlTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onGo = { val att = attachment; if (att != null && onSendAttachment != null) { onSendAttachment(att, value.text); attachment = null } else onSubmit(value.text) }),
+                keyboardActions = KeyboardActions(onGo = {
+                    val att = attachment
+                    if (att != null && onSendAttachment != null) {
+                        onSendAttachment(att, value.text)
+                        attachment = null
+                    } else {
+                        onSubmit(value.text)
+                    }
+                }),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.text.isEmpty()) {
@@ -337,43 +363,55 @@ fun OmniboxEditor(
                 SmartClipboardHelper.readClipboardAttachment(context, txtThreshold)?.let { attachment = it }
             })
             VoiceInputButton({ spoken -> value = TextFieldValue(spoken, TextRange(spoken.length)); onTextChange(spoken) }, voice, autoStart = dictate, onAutoStarted = onDictateStarted)
-            // The slot stays put while dictating: a button appearing beside the mic would shift it too.
             if (value.text.isNotEmpty() || voice.listening) {
                 EddyIconButton(Icons.Rounded.Close, str(R.string.clear_text), { value = TextFieldValue(""); onTextChange("") })
             }
-            EddyIconButton(Icons.AutoMirrored.Rounded.ArrowForward, str(R.string.go), { val att = attachment; if (att != null && onSendAttachment != null) { onSendAttachment(att, value.text); attachment = null } else onSubmit(value.text) }, tint = MaterialTheme.colorScheme.primary)
+            EddyIconButton(
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                str(R.string.go),
+                {
+                    val att = attachment
+                    if (att != null && onSendAttachment != null) {
+                        onSendAttachment(att, value.text)
+                        attachment = null
+                    } else {
+                        onSubmit(value.text)
+                    }
+                },
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 
     Surface(
-        modifier.fillMaxWidth().animateContentSize(tween(150)), // a spring here overshoots and makes the field bounce
+        modifier.fillMaxWidth().animateContentSize(tween(150)),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 6.dp,
     ) {
         Column {
-        attachment?.let { att ->
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                when (att) {
-                    is PastedAttachment.TextDocument -> {
-                        Icon(Icons.Rounded.Description, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text("${att.file.name} (${att.charCount} car.)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+            attachment?.let { att ->
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    when (att) {
+                        is PastedAttachment.TextDocument -> {
+                            Icon(Icons.Rounded.Description, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text("${att.file.name} (${att.charCount} car.)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                        }
+                        is PastedAttachment.ImageAttachment -> {
+                            Image(att.bitmap.asImageBitmap(), null, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
+                            Text("Imagen adjunta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                        }
                     }
-                    is PastedAttachment.ImageAttachment -> {
-                        Image(att.bitmap.asImageBitmap(), null, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
-                        Text("Imagen adjunta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
-                    }
+                    EddyIconButton(Icons.Rounded.Close, "Quitar adjunto", { attachment = null })
                 }
-                EddyIconButton(Icons.Rounded.Close, "Quitar adjunto", { attachment = null })
             }
-        }
             if (!atTop) list()
             field()
             if (atTop) list()
@@ -404,7 +442,6 @@ private fun SuggestionRow(s: Suggestion, onPick: () -> Unit, onFill: () -> Unit)
     }
 }
 
-/** Compact find-in-page bar that floats next to the chrome without covering the page. */
 @Composable
 fun FindBar(state: FindState, onQuery: (String) -> Unit, onNext: (Boolean) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val focus = remember { FocusRequester() }
