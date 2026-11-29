@@ -68,14 +68,26 @@ class MainActivity : ComponentActivity() {
     private val fileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileCallback ?: return@registerForActivityResult
         fileCallback = null
-        var uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
-        // Camera apps often return no data at all and just fill the file we gave them.
-        if (uris == null && result.resultCode == RESULT_OK) {
-            cameraUri?.takeIf { uri -> uri.path?.let { File(cacheDir, "capture/" + File(it).name).length() > 0 } == true }?.let { uris = arrayOf(it) }
+        val collected = mutableListOf<Uri>()
+        if (result.resultCode == RESULT_OK) {
+            val data = result.data
+            val clip = data?.clipData
+            if (clip != null && clip.itemCount > 0) {
+                for (i in 0 until clip.itemCount) {
+                    clip.getItemAt(i)?.uri?.let { collected.add(it) }
+                }
+            } else {
+                data?.data?.let { collected.add(it) }
+            }
+            if (collected.isEmpty()) {
+                WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)?.let { collected.addAll(it) }
+            }
+            if (collected.isEmpty()) {
+                cameraUri?.takeIf { uri -> uri.path?.let { File(cacheDir, "capture/" + File(it).name).length() > 0 } == true }?.let { collected.add(it) }
+            }
         }
-        // The picker is another app: pass only content it shares, never one of Eddy's own files, except the capture we handed out.
         val capture = cameraUri
-        uris = uris?.filter { it == capture || isForeignContent(it) }?.toTypedArray()?.takeIf { it.isNotEmpty() }
+        val uris = collected.distinct().filter { it == capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
         cameraUri = null
         callback.onReceiveValue(uris)
     }
@@ -256,17 +268,24 @@ class MainActivity : ComponentActivity() {
             extra += Intent(MediaStore.ACTION_VIDEO_CAPTURE)
             hasCameraIntent = true
         }
-        val allowMultiple = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE
+        val maxPick = if (android.os.Build.VERSION.SDK_INT >= 33) MediaStore.getPickImagesMaxLimit() else 100
         if (wantsPhoto) {
-            extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
+            }
         }
         if (wantsVideo) {
-            extra += Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).apply {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
+            }
         }
         val getContent = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = if (wantsPhoto && !wantsVideo && accepts.contains("image") && !accepts.contains("*/*")) "image/*" else "*/*"
             addCategory(Intent.CATEGORY_OPENABLE)
-            if (allowMultiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
         }
         val openDoc = filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params)
         extra += openDoc
@@ -297,7 +316,7 @@ class MainActivity : ComponentActivity() {
         return Intent(action).addCategory(Intent.CATEGORY_OPENABLE).apply {
             type = types.singleOrNull() ?: "*/*"
             if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
     }
 
