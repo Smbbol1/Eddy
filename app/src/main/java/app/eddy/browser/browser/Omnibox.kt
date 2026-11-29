@@ -131,7 +131,7 @@ fun BrowserBar(
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth().height(height).clip(PillShape),
+        modifier = modifier.fillMaxWidth().height(if (compact) height else customRow2Height).clip(PillShape),
         shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -151,14 +151,14 @@ fun BrowserBar(
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             } else {
-                Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (settings.row2HeightDp >= 5f) Row(Modifier.fillMaxSize().padding(horizontal = (4f * scale2).dp), verticalAlignment = Alignment.CenterVertically) {
                     if (settings.showBackButton) EddyIconButton(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), onBack, enabled = tab != null && (tab.canGoBack || !tab.isHome))
                     Row(
                         Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                             .clickable(role = Role.Button, onClickLabel = str(R.string.edit_address), onClick = onEdit),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (tab != null && !home) SecurityButton(tab, tab.incognito, onSiteInfo)
+                        if (tab != null && !home) SecurityButton(tab, tab.incognito, scale2, onSiteInfo)
                         else Icon(
                             if (tab?.incognito == true) Icons.Rounded.VisibilityOff else Icons.Rounded.Search, null,
                             Modifier.padding(horizontal = 12.dp).size(20.dp), tint = MaterialTheme.colorScheme.primary,
@@ -168,9 +168,9 @@ fun BrowserBar(
                             style = UrlTextStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (home) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         )
-                        if (tab != null && !home && settings.showBlockingBadge && tab.shieldShown) BlockedBadge(tab.blockedCount, tab.siteBlockingOff, onSiteInfo)
+                        if (tab != null && !home && settings.showBlockingBadge && tab.shieldShown) BlockedBadge(tab.blockedCount, tab.siteBlockingOff, scale2, onSiteInfo)
                         // Only shown while loading; reload lives in the menu and pull-to-refresh.
-                        if (tab?.isLoading == true) EddyIconButton(Icons.Rounded.Close, str(R.string.stop_loading), onStop)
+                        if (tab?.isLoading == true) Box(Modifier.size((24f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onStop), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, str(R.string.stop_loading), Modifier.size((16f * scale2).coerceAtLeast(2f).dp)) }
                     }
                     if (settings.showNewTabButton) EddyIconButton(Icons.Rounded.Add, str(R.string.new_tab), onNewTab)
                     TabCountButton(tabCount, tab?.incognito == true, onTabs)
@@ -182,7 +182,7 @@ fun BrowserBar(
 }
 
 @Composable
-private fun SecurityButton(tab: BrowserTab, incognito: Boolean, onClick: () -> Unit) {
+private fun SecurityButton(tab: BrowserTab, incognito: Boolean, scale: Float = 1f, onClick: () -> Unit) {
     val (icon, description) = when {
         incognito && tab.security == Security.NONE -> Icons.Rounded.VisibilityOff to str(R.string.shortcut_incognito)
         tab.security == Security.SECURE -> Icons.Rounded.Lock to str(R.string.secure_connection_open_site_information)
@@ -195,33 +195,33 @@ private fun SecurityButton(tab: BrowserTab, incognito: Boolean, onClick: () -> U
         Security.INSECURE, Security.ERROR -> MaterialTheme.colorScheme.error
         Security.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Row(Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = Dimens.touchTarget).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxHeight().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = (6f * scale).dp), verticalAlignment = Alignment.CenterVertically) {
         if (tab.favicon != null && tab.security == Security.SECURE) {
-            SiteIcon(tab.host, size = 22.dp, live = tab.favicon, modifier = Modifier.semantics { contentDescription = description })
+            SiteIcon(tab.host, size = (16f * scale).coerceAtLeast(2f).dp, live = tab.favicon, modifier = Modifier.semantics { contentDescription = description })
         } else {
-            Icon(icon, description, Modifier.size(20.dp), tint = tint)
+            Icon(icon, description, Modifier.size((16f * scale).coerceAtLeast(2f).dp), tint = tint)
         }
         // A word next to the icon so "not secure" never depends on colour alone.
         if (tab.security == Security.INSECURE) {
-            Text(str(R.string.not_secure), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = tint, fontWeight = FontWeight.SemiBold)
+            Text(str(R.string.not_secure), Modifier.padding(start = (4f * scale).dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = (10f * scale).coerceAtLeast(2f).sp), color = tint, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
-private fun BlockedBadge(count: Int, off: Boolean, onClick: () -> Unit) {
+private fun BlockedBadge(count: Int, off: Boolean, scale: Float = 1f, onClick: () -> Unit) {
     Row(
-        Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = str(R.string.blocked_requests), onClick = onClick)
-            .heightIn(min = 32.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxHeight().clip(CircleShape).clickable(role = Role.Button, onClickLabel = str(R.string.blocked_requests), onClick = onClick)
+            .padding(horizontal = (4f * scale).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // On: a light tint so it stays quiet. Off: crossed out in the error colour, so the state never rests on colour alone.
         val tint = if (off) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
         if (off) {
-            Icon(Icons.Rounded.RemoveModerator, str(R.string.blocking_off_for_site), Modifier.size(16.dp), tint = tint)
+            Icon(Icons.Rounded.RemoveModerator, str(R.string.blocking_off_for_site), Modifier.size((14f * scale).coerceAtLeast(2f).dp), tint = tint)
         } else {
-            Icon(Icons.Rounded.Shield, plural(R.plurals.requests_blocked, count), Modifier.size(16.dp), tint = tint)
-            if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.padding(start = 3.dp), style = MaterialTheme.typography.labelSmall, color = tint)
+            Icon(Icons.Rounded.Shield, plural(R.plurals.requests_blocked, count), Modifier.size((14f * scale).coerceAtLeast(2f).dp), tint = tint)
+            if (count > 0) Text(if (count > 99) "99+" else "$count", Modifier.padding(start = 3.dp), style = MaterialTheme.typography.labelSmall.copy(fontSize = (10f * scale).coerceAtLeast(2f).sp), color = tint)
         }
     }
 }
