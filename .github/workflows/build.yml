@@ -43,9 +43,9 @@ jobs:
       - name: Compilar APK (ARM64-v8a)
         run: |
           if [ "${{ github.event.inputs.build_type }}" = "release" ]; then
-            ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
+            ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a --rerun-tasks --parallel
           else
-            ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
+            ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --rerun-tasks --parallel
           fi
 
       - name: Verificar APKs generados
@@ -56,7 +56,7 @@ jobs:
         with:
           name: eddy-arm64-${{ github.event.inputs.build_type }}-apk
           path: |
-            **/outputs/**/*.apk
+            **/*.apk
             !**/intermediates/**
           if-no-files-found: error
           retention-days: 7
