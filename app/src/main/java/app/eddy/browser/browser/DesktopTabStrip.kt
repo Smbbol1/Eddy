@@ -70,8 +70,8 @@ fun DesktopTabStrip(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 }
-                val favicon by produceState(favicons.peek(tab.url), tab.url) {
-                    value = favicons.load(tab.url)
+                val favicon by produceState(favicons?.peek(tab.url), tab.url) {
+                    value = favicons?.load(tab.url)
                 }
 
                 Row(
