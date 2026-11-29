@@ -43,20 +43,23 @@ jobs:
       - name: Compilar APK (ARM64-v8a)
         run: |
           if [ "${{ github.event.inputs.build_type }}" = "release" ]; then
-            ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a --rerun-tasks --parallel
+            ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
           else
-            ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --rerun-tasks --parallel
+            ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
           fi
 
-      - name: Verificar APKs generados
-        run: find . -name "*.apk" -type f
+      - name: Preparar APK final
+        run: |
+          echo "=== Archivos encontrados en app/build ==="
+          find app/build -maxdepth 5 -type f
+          mkdir -p final-apk
+          find app/build -name "*.apk" ! -path "*/intermediates/*" -exec cp {} final-apk/ \;
+          ls -la final-apk/
 
       - name: Subir APK para descarga en Summary
         uses: actions/upload-artifact@v4
         with:
           name: eddy-arm64-${{ github.event.inputs.build_type }}-apk
-          path: |
-            **/*.apk
-            !**/intermediates/**
+          path: final-apk/*.apk
           if-no-files-found: error
           retention-days: 7
