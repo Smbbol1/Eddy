@@ -466,4 +466,14 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             onChange = { v -> vm.launchSettings { it.copy(row2HeightDp = v) } },
         )
     }
+    SettingsGroup("Portapapeles inteligente") {
+        SliderRow(
+            "Límite para adjuntar como .txt",
+            "${s.pasteTxtThreshold} caracteres",
+            s.pasteTxtThreshold.toFloat(),
+            100f..2000f,
+            steps = 18,
+            onChange = { v -> vm.launchSettings { it.copy(pasteTxtThreshold = (Math.round(v / 100f) * 100)) } },
+        )
+    }
 }

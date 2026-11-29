@@ -436,6 +436,8 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                 onFill = { vm.onOmniboxText(it.text) },
                 dictate = vm.dictateOnOpen,
                 onDictateStarted = vm::dictateStarted,
+                txtThreshold = settings.pasteTxtThreshold,
+                onSendAttachment = { att, txt -> SmartClipboardHelper.sendAttachmentToWeb(tab, att, txt); vm.stopEditing() },
             )
         }
     }

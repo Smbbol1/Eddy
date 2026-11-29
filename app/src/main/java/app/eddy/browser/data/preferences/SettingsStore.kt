@@ -135,6 +135,7 @@ class SettingsStore(private val context: Context) {
         val showRow2 = booleanPreferencesKey("show_row_2")
         val row1HeightDp = floatPreferencesKey("row_1_height_dp")
         val row2HeightDp = floatPreferencesKey("row_2_height_dp")
+        val pasteTxtThreshold = intPreferencesKey("paste_txt_threshold")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -202,6 +203,7 @@ class SettingsStore(private val context: Context) {
             showRow2 = this[K.showRow2] ?: d.showRow2,
             row1HeightDp = this[K.row1HeightDp] ?: d.row1HeightDp,
             row2HeightDp = this[K.row2HeightDp] ?: d.row2HeightDp,
+            pasteTxtThreshold = this[K.pasteTxtThreshold] ?: d.pasteTxtThreshold,
         )
     }
 
@@ -266,6 +268,7 @@ class SettingsStore(private val context: Context) {
         this[K.showRow2] = s.showRow2
         this[K.row1HeightDp] = s.row1HeightDp
         this[K.row2HeightDp] = s.row2HeightDp
+        this[K.pasteTxtThreshold] = s.pasteTxtThreshold
     }
 
     companion object {

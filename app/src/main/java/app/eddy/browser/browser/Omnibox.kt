@@ -61,6 +61,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -269,9 +273,13 @@ fun OmniboxEditor(
     onFill: (Suggestion) -> Unit,
     dictate: Boolean = false,
     onDictateStarted: () -> Unit = {},
+    txtThreshold: Int = 300,
+    onSendAttachment: ((PastedAttachment, String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(0, initialText.length))) }
+    var value by remember { mutableStateOf(TextFieldValue(initialText, TextRange(0, initialText.length)))
+    var attachment by remember { mutableStateOf<PastedAttachment?>(null) }
+    val context = LocalContext.current
     val voice = rememberVoiceState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -295,13 +303,22 @@ fun OmniboxEditor(
             )
             BasicTextField(
                 value = value,
-                onValueChange = { value = it; onTextChange(it.text) },
+                onValueChange = { newVal ->
+                    val added = newVal.text.length - value.text.length
+                    if (added >= txtThreshold && newVal.text.length >= txtThreshold) {
+                        val att = SmartClipboardHelper.readClipboardAttachment(context, txtThreshold)
+                        if (att != null) attachment = att else { value = newVal; onTextChange(newVal.text) }
+                    } else {
+                        value = newVal
+                        onTextChange(newVal.text)
+                    }
+                },
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 12.dp).voiceTrace(voice).focusRequester(focus),
                 singleLine = true,
                 textStyle = UrlTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onGo = { onSubmit(value.text) }),
+                keyboardActions = KeyboardActions(onGo = { val att = attachment; if (att != null && onSendAttachment != null) { onSendAttachment(att, value.text); attachment = null } else onSubmit(value.text) }),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.text.isEmpty()) {
@@ -316,12 +333,15 @@ fun OmniboxEditor(
                     }
                 },
             )
+            EddyIconButton(Icons.Rounded.ContentPaste, "Pegar adjunto o imagen", {
+                SmartClipboardHelper.readClipboardAttachment(context, txtThreshold)?.let { attachment = it }
+            })
             VoiceInputButton({ spoken -> value = TextFieldValue(spoken, TextRange(spoken.length)); onTextChange(spoken) }, voice, autoStart = dictate, onAutoStarted = onDictateStarted)
             // The slot stays put while dictating: a button appearing beside the mic would shift it too.
             if (value.text.isNotEmpty() || voice.listening) {
                 EddyIconButton(Icons.Rounded.Close, str(R.string.clear_text), { value = TextFieldValue(""); onTextChange("") })
             }
-            EddyIconButton(Icons.AutoMirrored.Rounded.ArrowForward, str(R.string.go), { onSubmit(value.text) }, tint = MaterialTheme.colorScheme.primary)
+            EddyIconButton(Icons.AutoMirrored.Rounded.ArrowForward, str(R.string.go), { val att = attachment; if (att != null && onSendAttachment != null) { onSendAttachment(att, value.text); attachment = null } else onSubmit(value.text) }, tint = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -332,6 +352,28 @@ fun OmniboxEditor(
         shadowElevation = 6.dp,
     ) {
         Column {
+        attachment?.let { att ->
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                when (att) {
+                    is PastedAttachment.TextDocument -> {
+                        Icon(Icons.Rounded.Description, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text("${att.file.name} (${att.charCount} car.)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                    }
+                    is PastedAttachment.ImageAttachment -> {
+                        Image(att.bitmap.asImageBitmap(), null, Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
+                        Text("Imagen adjunta", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                    }
+                }
+                EddyIconButton(Icons.Rounded.Close, "Quitar adjunto", { attachment = null })
+            }
+        }
             if (!atTop) list()
             field()
             if (atTop) list()
