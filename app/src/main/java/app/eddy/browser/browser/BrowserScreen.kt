@@ -450,39 +450,51 @@ private fun contentPaddingFor(atTop: Boolean): PaddingValues =
 private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier) {
     val home = tab?.isHome != false
     val expanded = vm.chromeVisible || home
-    // Full screen leaves only the page; scrolling up brings the whole toolbar back.
-    if (hidden || vm.fullscreen && !expanded) return
+    if (!settings.showRow1 && !settings.showRow2) return
+    if (hidden || (vm.fullscreen && !expanded)) return
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-            .then(if (atTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding())
-            .padding(horizontal = 10.dp, vertical = Dimens.chromeGap),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Dimens.chromeGap),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (atTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding()),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(0.dp),
     ) {
-        val visibleTabs = vm.tabs.tabs.filter { it.incognito == (tab?.incognito == true) }
-        if (visibleTabs.isNotEmpty()) {
-            DesktopTabStrip(
-                tabs = visibleTabs,
-                selectedId = tab?.id,
-                onSelectTab = vm::selectTab,
-                onCloseTab = vm::closeTab,
-                onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+        if (settings.showRow1) {
+            val visibleTabs = vm.tabs.tabs.filter { it.incognito == (tab?.incognito == true) }
+            if (visibleTabs.isNotEmpty()) {
+                DesktopTabStrip(
+                    tabs = visibleTabs,
+                    selectedId = tab?.id,
+                    heightDp = settings.row1HeightDp,
+                    onSelectTab = vm::selectTab,
+                    onCloseTab = vm::closeTab,
+                    onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+                )
+            }
+        }
+        if (settings.showRow1 && settings.showRow2) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))
             )
         }
-        BrowserBar(
-            settings = settings,
-            tab = tab,
-            tabCount = vm.tabs.tabs.count { it.incognito == (tab?.incognito == true) },
-            compact = !expanded,
-            onBack = vm::goBack,
-            onEdit = vm::startEditing,
-            onExpand = vm::showChrome,
-            onSiteInfo = { vm.siteInfoVisible = true },
-            onStop = vm::reloadOrStop,
-            onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
-            onTabs = vm::openTabSwitcher,
-            onMenu = { vm.menuVisible = true },
-            modifier = swipe,
-        )
+        if (settings.showRow2) {
+            BrowserBar(
+                settings = settings,
+                tab = tab,
+                tabCount = vm.tabs.tabs.count { it.incognito == (tab?.incognito == true) },
+                compact = !expanded,
+                onBack = vm::goBack,
+                onEdit = vm::startEditing,
+                onExpand = vm::showChrome,
+                onSiteInfo = { vm.siteInfoVisible = true },
+                onStop = vm::reloadOrStop,
+                onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+                onTabs = vm::openTabSwitcher,
+                onMenu = { vm.menuVisible = true },
+                modifier = swipe,
+            )
+        }
     }
 }
 

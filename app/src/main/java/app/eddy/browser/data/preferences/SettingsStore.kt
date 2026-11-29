@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -130,6 +131,10 @@ class SettingsStore(private val context: Context) {
         val darken = booleanPreferencesKey("darken_pages")
         val debug = booleanPreferencesKey("web_debug")
         val shortcuts = stringPreferencesKey("shortcuts")
+        val showRow1 = booleanPreferencesKey("show_row_1")
+        val showRow2 = booleanPreferencesKey("show_row_2")
+        val row1HeightDp = floatPreferencesKey("row_1_height_dp")
+        val row2HeightDp = floatPreferencesKey("row_2_height_dp")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -193,6 +198,10 @@ class SettingsStore(private val context: Context) {
             darkenPages = this[K.darken] ?: d.darkenPages,
             webDebugging = this[K.debug] ?: d.webDebugging,
             shortcuts = this[K.shortcuts]?.let(::decodeShortcuts) ?: DefaultShortcuts,
+            showRow1 = this[K.showRow1] ?: d.showRow1,
+            showRow2 = this[K.showRow2] ?: d.showRow2,
+            row1HeightDp = this[K.row1HeightDp] ?: d.row1HeightDp,
+            row2HeightDp = this[K.row2HeightDp] ?: d.row2HeightDp,
         )
     }
 
@@ -253,6 +262,10 @@ class SettingsStore(private val context: Context) {
         this[K.darken] = s.darkenPages
         this[K.debug] = s.webDebugging
         this[K.shortcuts] = encodeShortcuts(s.shortcuts)
+        this[K.showRow1] = s.showRow1
+        this[K.showRow2] = s.showRow2
+        this[K.row1HeightDp] = s.row1HeightDp
+        this[K.row2HeightDp] = s.row2HeightDp
     }
 
     companion object {

@@ -4,8 +4,7 @@ import app.eddy.browser.util.str
 import app.eddy.browser.R
 import androidx.annotation.StringRes
 
-/** Destinations inside the settings screen; the root list is the empty back stack. */
-enum class SettingsPage(@StringRes private val titleRes: Int) {
+enum class SettingsPage(@StringRes private val titleRes: Int, private val customTitle: String? = null) {
     PERSONAL(R.string.settings, customTitle = "Ajustes personales"),
     GENERAL(R.string.general),
     APPEARANCE(R.string.appearance),
@@ -22,5 +21,5 @@ enum class SettingsPage(@StringRes private val titleRes: Int) {
     PRIVACY_POLICY(R.string.privacy_policy),
     TERMS(R.string.terms_of_service);
 
-    val title: String get() = str(titleRes)
+    val title: String get() = customTitle ?: str(titleRes)
 }

@@ -57,6 +57,10 @@ data class FilterList(
 )
 
 data class Settings(
+    val showRow1: Boolean = true,
+    val showRow2: Boolean = true,
+    val row1HeightDp: Float = 28f,
+    val row2HeightDp: Float = 28f,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
     val dynamicColor: Boolean = true,
