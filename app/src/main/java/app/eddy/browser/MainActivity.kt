@@ -240,6 +240,7 @@ class MainActivity : ComponentActivity() {
             cameraAllowed = waiter.await()[Manifest.permission.CAMERA] == true
         }
         val extra = mutableListOf<Intent>()
+        var hasCameraIntent = false
         if (cameraAllowed && wantsPhoto && !wantsVideo) {
             val dir = File(cacheDir, "capture").apply { mkdirs() }
             // Photos already handed to a page are not needed once a day has passed; incognito captures included.
@@ -249,10 +250,27 @@ class MainActivity : ComponentActivity() {
             cameraUri = uri
             extra += Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            hasCameraIntent = true
         }
-        if (cameraAllowed && wantsVideo) extra += Intent(MediaStore.ACTION_VIDEO_CAPTURE)
-        val intent = if (params.isCaptureEnabled && extra.isNotEmpty()) extra.first()
-        else Intent.createChooser(documentPickerIntent(params), params.title ?: str(R.string.choose_file))
+        if (cameraAllowed && wantsVideo) {
+            extra += Intent(MediaStore.ACTION_VIDEO_CAPTURE)
+            hasCameraIntent = true
+        }
+        if (wantsPhoto) {
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+            }
+        }
+        if (wantsVideo) {
+            extra += Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).apply {
+                type = "video/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+            }
+        }
+        extra += filePickerIntent(Intent.ACTION_GET_CONTENT, params)
+        val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
+        else Intent.createChooser(filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params), params.title ?: str(R.string.choose_file))
             .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
         try {
             fileLauncher.launch(intent)
@@ -263,10 +281,10 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The document picker (the same intent Chrome uses). WebChromeClient's own createIntent() sends GET_CONTENT,
-     * which on recent Android offers only the photo picker for "any file" inputs, so PDFs and archives cannot be chosen.
+     * Builds both ACTION_OPEN_DOCUMENT (system picker) and ACTION_GET_CONTENT (third-party file managers)
+     * so installed file explorers appear alongside the native document picker.
      */
-    private fun documentPickerIntent(params: WebChromeClient.FileChooserParams): Intent {
+    private fun filePickerIntent(action: String, params: WebChromeClient.FileChooserParams): Intent {
         val types = params.acceptTypes.flatMap { it.split(',') }.map { it.trim().lowercase() }.mapNotNull { t ->
             when {
                 t.isEmpty() -> null
@@ -275,7 +293,7 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
         }.distinct()
-        return Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).apply {
+        return Intent(action).addCategory(Intent.CATEGORY_OPENABLE).apply {
             type = types.singleOrNull() ?: "*/*"
             if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
