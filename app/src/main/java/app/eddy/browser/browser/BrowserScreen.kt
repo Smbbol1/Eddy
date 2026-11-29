@@ -458,6 +458,16 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
             .padding(horizontal = 10.dp, vertical = Dimens.chromeGap),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Dimens.chromeGap),
     ) {
+        val visibleTabs = vm.tabs.tabs.filter { it.incognito == (tab?.incognito == true) }
+        if (visibleTabs.isNotEmpty()) {
+            DesktopTabStrip(
+                tabs = visibleTabs,
+                selectedId = tab?.id,
+                onSelectTab = vm::selectTab,
+                onCloseTab = vm::closeTab,
+                onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+            )
+        }
         BrowserBar(
             settings = settings,
             tab = tab,
