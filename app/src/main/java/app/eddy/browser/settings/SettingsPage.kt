@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 
 /** Destinations inside the settings screen; the root list is the empty back stack. */
 enum class SettingsPage(@StringRes private val titleRes: Int) {
+    PERSONAL(R.string.settings),
     GENERAL(R.string.general),
     APPEARANCE(R.string.appearance),
     PRIVACY(R.string.privacy),

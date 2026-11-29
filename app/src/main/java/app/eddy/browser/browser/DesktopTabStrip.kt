@@ -20,7 +20,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +30,7 @@ import app.eddy.browser.ui.components.LocalFavicons
 fun DesktopTabStrip(
     tabs: List<BrowserTab>,
     selectedId: String?,
+    heightDp: Float,
     onSelectTab: (BrowserTab) -> Unit,
     onCloseTab: (BrowserTab) -> Unit,
     onNewTab: () -> Unit,
@@ -39,6 +39,8 @@ fun DesktopTabStrip(
     val listState = rememberLazyListState()
     val favicons = LocalFavicons.current
     val activeIndex = tabs.indexOfFirst { it.id == selectedId }
+    val clampedHeight = heightDp.coerceIn(2f, 28f)
+    val scale = (clampedHeight / 28f).coerceIn(0.05f, 1f)
 
     LaunchedEffect(activeIndex) {
         if (activeIndex >= 0) {
@@ -49,89 +51,98 @@ fun DesktopTabStrip(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(36.dp),
+            .height(clampedHeight.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LazyRow(
-            state = listState,
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(tabs, key = { it.id }) { tab ->
-                val isSelected = tab.id == selectedId
-                val bgColor = if (isSelected) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f)
-                }
-                val contentColor = if (isSelected) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                val favicon by produceState(favicons?.peek(tab.url), tab.url) {
-                    value = favicons?.load(tab.url)
-                }
-
-                Row(
-                    modifier = Modifier
-                        .widthIn(min = 115.dp, max = 185.dp)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(bgColor)
-                        .clickable { onSelectTab(tab) }
-                        .padding(start = 10.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (favicon != null) {
-                        Image(
-                            bitmap = favicon!!.asImageBitmap(),
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
+        if (clampedHeight >= 5f) {
+            LazyRow(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy((2f * scale).dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(tabs, key = { it.id }) { tab ->
+                    val isSelected = tab.id == selectedId
+                    val bgColor = if (isSelected) {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
                     } else {
-                        Icon(
-                            imageVector = Icons.Default.Public,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(14.dp)
-                        )
+                        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tab.title.ifBlank { "Nueva pestaña" },
-                        color = contentColor,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { onCloseTab(tab) },
-                        modifier = Modifier.size(24.dp)
+                    val contentColor = if (isSelected) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    val favicon by produceState(favicons?.peek(tab.url), tab.url) {
+                        value = favicons?.load(tab.url)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .widthIn(min = (90f * scale).coerceAtLeast(36f).dp, max = (165f * scale).coerceAtLeast(60f).dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape((6f * scale).dp))
+                            .background(bgColor)
+                            .clickable { onSelectTab(tab) }
+                            .padding(start = (6f * scale).dp, end = (2f * scale).dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar pestaña",
-                            tint = contentColor,
-                            modifier = Modifier.size(13.dp)
+                        val iconSize = (14f * scale).coerceAtLeast(2f).dp
+                        if (favicon != null) {
+                            Image(
+                                bitmap = favicon!!.asImageBitmap(),
+                                contentDescription = null,
+                                modifier = Modifier.size(iconSize)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(iconSize)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width((4f * scale).dp))
+                        Text(
+                            text = tab.title.ifBlank { "Nueva pestaña" },
+                            color = contentColor,
+                            fontSize = (11.5f * scale).coerceAtLeast(2f).sp,
+                            lineHeight = (13f * scale).coerceAtLeast(2f).sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Box(
+                            modifier = Modifier
+                                .size((20f * scale).coerceAtLeast(4f).dp)
+                                .clickable { onCloseTab(tab) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Cerrar pestaña",
+                                tint = contentColor,
+                                modifier = Modifier.size((12f * scale).coerceAtLeast(2f).dp)
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        IconButton(
-            onClick = onNewTab,
-            modifier = Modifier.size(32.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Nueva pestaña",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(clampedHeight.dp)
+                    .clickable { onNewTab() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Nueva pestaña",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size((16f * scale).coerceAtLeast(2f).dp)
+                )
+            }
         }
     }
 }

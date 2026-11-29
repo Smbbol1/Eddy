@@ -127,6 +127,7 @@ fun SettingsScreen(vm: BrowserViewModel, settings: Settings) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
                 when (p) {
                     null -> RootPage(vm, searching, query) { query = it }
+                    SettingsPage.PERSONAL -> PersonalSettings(vm, settings)
                     SettingsPage.GENERAL -> GeneralSettings(vm, settings)
                     SettingsPage.APPEARANCE -> AppearanceSettings(vm, settings)
                     SettingsPage.PRIVACY -> PrivacySettings(vm, settings)
@@ -167,6 +168,8 @@ private fun RootPage(vm: BrowserViewModel, searching: Boolean, query: String, on
         return
     }
     SettingsGroup {
+        NavRow("Ajustes personales", { open(SettingsPage.PERSONAL) }, "Visibilidad y altura de fila 1 y fila 2", Icons.Rounded.Palette)
+        GroupDivider()
         NavRow(str(R.string.general), { open(SettingsPage.GENERAL) }, str(R.string.search_homepage_links_downloads), Icons.Rounded.Settings)
         GroupDivider()
         NavRow(str(R.string.appearance), { open(SettingsPage.APPEARANCE) }, str(R.string.theme_colors_toolbar_motion), Icons.Rounded.Palette)
@@ -423,5 +426,44 @@ private fun BetaBanner() {
                 style = MaterialTheme.typography.labelMedium,
             )
         }
+    }
+}
+
+
+@Composable
+private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
+    SettingsGroup("Visibilidad de barras") {
+        SwitchRow(
+            "Fila 1 (Pestañas)",
+            s.showRow1,
+            { v -> vm.launchSettings { it.copy(showRow1 = v) } },
+            "Mostrar u ocultar la tira superior de pestañas",
+        )
+        GroupDivider()
+        SwitchRow(
+            "Fila 2 (Barra de direcciones)",
+            s.showRow2,
+            { v -> vm.launchSettings { it.copy(showRow2 = v) } },
+            "Mostrar u ocultar la barra de búsqueda y contador de pestañas",
+        )
+    }
+    SettingsGroup("Altura de barras (Mínimo línea -> Máximo icono)") {
+        SliderRow(
+            "Altura fila 1 (Pestañas)",
+            "${s.row1HeightDp.toInt()} dp",
+            s.row1HeightDp,
+            2f..28f,
+            steps = 25,
+            onChange = { v -> vm.launchSettings { it.copy(row1HeightDp = v) } },
+        )
+        GroupDivider()
+        SliderRow(
+            "Altura fila 2 (Direcciones)",
+            "${s.row2HeightDp.toInt()} dp",
+            s.row2HeightDp,
+            2f..28f,
+            steps = 25,
+            onChange = { v -> vm.launchSettings { it.copy(row2HeightDp = v) } },
+        )
     }
 }
