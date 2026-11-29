@@ -40,20 +40,18 @@ jobs:
       - name: Dar permisos a gradlew
         run: chmod +x gradlew
 
-      - name: Compilar APK (ARM64-v8a)
+      - name: Compilar APK
         run: |
           if [ "${{ github.event.inputs.build_type }}" = "release" ]; then
-            ./gradlew assembleRelease -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
+            ./gradlew assembleRelease --build-cache --parallel
           else
-            ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a --build-cache --parallel
+            ./gradlew assembleDebug --build-cache --parallel
           fi
 
       - name: Preparar APK final
         run: |
-          echo "=== Archivos encontrados en app/build ==="
-          find app/build -maxdepth 5 -type f
           mkdir -p final-apk
-          find app/build -name "*.apk" ! -path "*/intermediates/*" -exec cp {} final-apk/ \;
+          find app/build/outputs/apk -name "*.apk" -type f -exec cp {} final-apk/ \;
           ls -la final-apk/
 
       - name: Subir APK para descarga en Summary
