@@ -72,16 +72,38 @@ class MainActivity : ComponentActivity() {
     private var permissionWaiter: CompletableDeferred<Map<String, Boolean>>? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var pipWebMuted = false
+    private var pipWebPlaying = true
 
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ACTION_PIP_TOGGLE_PLAY -> {
-                    vm.mediaPlayer.togglePlayPause()
+                    if (customView != null && !vm.mediaPlayer.isActive) {
+                        pipWebPlaying = !pipWebPlaying
+                        val js = if (pipWebPlaying) {
+                            "document.querySelectorAll('video,audio').forEach(function(m){m.play();})"
+                        } else {
+                            "document.querySelectorAll('video,audio').forEach(function(m){m.pause();})"
+                        }
+                        vm.tabs.selected?.webView?.evaluateJavascript(js, null)
+                    } else {
+                        vm.mediaPlayer.togglePlayPause()
+                    }
                     updatePipParams()
                 }
                 ACTION_PIP_TOGGLE_MUTE -> {
-                    vm.mediaPlayer.toggleMute()
+                    if (customView != null && !vm.mediaPlayer.isActive) {
+                        pipWebMuted = !pipWebMuted
+                        val js = if (pipWebMuted) {
+                            "if(window.__eddyMuteHook){clearInterval(window.__eddyMuteHook);window.__eddyMuteHook=null;}document.querySelectorAll('video,audio').forEach(function(m){m.muted=true;m.volume=0;})"
+                        } else {
+                            "if(window.__eddyMuteHook){clearInterval(window.__eddyMuteHook);window.__eddyMuteHook=null;}document.querySelectorAll('video,audio').forEach(function(m){m.muted=false;m.volume=1.0;if(m.paused)m.play();})"
+                        }
+                        vm.tabs.selected?.webView?.evaluateJavascript(js, null)
+                    } else {
+                        vm.mediaPlayer.toggleMute()
+                    }
                     updatePipParams()
                 }
             }
@@ -243,14 +265,15 @@ class MainActivity : ComponentActivity() {
         val ratio = (w.toFloat() / h.toFloat()).coerceIn(0.42f, 2.39f)
         val rational = if (ratio >= 1f) Rational((ratio * 100).toInt(), 100) else Rational(100, (100 / ratio).toInt())
 
-        val playing = vm.mediaPlayer.isPlaying
+        val isWebCustomPip = customView != null && !vm.mediaPlayer.isActive
+        val playing = if (isWebCustomPip) pipWebPlaying else vm.mediaPlayer.isPlaying
         val playIcon = Icon.createWithResource(this, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
         val playLabel = if (playing) "Pausar" else "Reproducir"
         val playPending = PendingIntent.getBroadcast(
             this, 101, Intent(ACTION_PIP_TOGGLE_PLAY).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val muted = vm.mediaPlayer.isMuted
+        val muted = if (isWebCustomPip) pipWebMuted else vm.mediaPlayer.isMuted
         val muteIcon = Icon.createWithResource(this, if (muted) android.R.drawable.ic_lock_silent_mode else android.R.drawable.ic_lock_silent_mode_off)
         val muteLabel = if (muted) "Activar sonido" else "Silenciar"
         val mutePending = PendingIntent.getBroadcast(
@@ -276,6 +299,14 @@ class MainActivity : ComponentActivity() {
     }
 
     fun enterPipNow() {
+        if (customView != null && !vm.mediaPlayer.isActive) {
+            pipWebPlaying = true
+            pipWebMuted = false
+            vm.tabs.selected?.webView?.evaluateJavascript(
+                "if(window.__eddyMuteHook){clearInterval(window.__eddyMuteHook);window.__eddyMuteHook=null;}document.querySelectorAll('video,audio').forEach(function(m){m.muted=false;m.volume=1.0;})",
+                null,
+            )
+        }
         runCatching { enterPictureInPictureMode(buildPipParams()) }
     }
 
