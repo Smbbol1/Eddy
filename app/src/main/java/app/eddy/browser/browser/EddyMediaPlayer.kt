@@ -60,21 +60,6 @@ class EddyMediaPlayer(private val context: Context) {
             exoPlayer?.clearVideoTextureView(tv)
         }
     }
-    private var activeTextureView: android.view.TextureView? = null
-
-    fun attachTextureView(tv: android.view.TextureView) {
-        if (activeTextureView !== tv) {
-            activeTextureView = tv
-            exoPlayer?.setVideoTextureView(tv)
-        }
-    }
-
-    fun detachTextureView(tv: android.view.TextureView) {
-        if (activeTextureView === tv) {
-            activeTextureView = null
-            exoPlayer?.clearVideoTextureView(tv)
-        }
-    }
 
     private val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
 

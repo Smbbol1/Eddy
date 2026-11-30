@@ -202,13 +202,6 @@ class MainActivity : ComponentActivity() {
         if (!vm.mediaPlayer.isPlaying) MediaService.stop(this)
     }
 
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (vm.mediaPlayer.isActive && vm.mediaPlayer.isVideo && vm.mediaPlayer.isPlaying && !isInPictureInPictureMode) {
-            enterPipNow()
-        }
-    }
-
     // Started while still in the foreground: Android refuses a foreground-service start once the app is backgrounded.
     override fun onPause() {
         super.onPause()
