@@ -261,7 +261,17 @@ class EddyWebViewClient(
                 }
             }
             val sameTabAlreadyPlaying = vm != null && vm.mediaPlayer.isActive && vm.mediaPlayer.currentTabId == tab.id
-            if (isStream && vm != null && !sameTabAlreadyPlaying && vm.mediaPlayer.mediaUrl != reqUrl) {
+            if (isStream && vm != null && sameTabAlreadyPlaying && vm.mediaPlayer.mediaUrl != reqUrl) {
+                val headers = buildMap {
+                    request.requestHeaders.forEach { (k, v) -> if (v.isNotBlank()) put(k, v) }
+                    if (!containsKey("Referer") && tab.url.startsWith("http")) put("Referer", tab.url)
+                    val ck = factory.cookieManager(tab.incognito).getCookie(reqUrl)
+                    if (!ck.isNullOrBlank()) put("Cookie", ck)
+                }
+                view.post {
+                    vm.mediaPlayer.attachSecondaryTrack(request.url, headers = headers)
+                }
+            } else if (isStream && vm != null && !sameTabAlreadyPlaying && vm.mediaPlayer.mediaUrl != reqUrl) {
                 val isVid = cleanPath.endsWith(".mp4") || cleanPath.endsWith(".webm") || cleanPath.endsWith(".m3u8")
                 val mediaTitle = tab.title.ifBlank { request.url.lastPathSegment ?: tab.host }
                 val headers = buildMap {

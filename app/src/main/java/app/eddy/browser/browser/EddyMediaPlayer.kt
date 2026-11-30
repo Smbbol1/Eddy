@@ -23,6 +23,9 @@ class EddyMediaPlayer(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var exoPlayer: ExoPlayer? = null
     private var onFallbackToTab: ((String) -> Unit)? = null
+    private var primaryUri: Uri? = null
+    private var secondaryUri: Uri? = null
+    private var startedAtMs: Long = 0L
     var currentTabId: String? = null
         private set
 
@@ -99,6 +102,14 @@ class EddyMediaPlayer(private val context: Context) {
                     override fun onPlaybackStateChanged(state: Int) {
                         if (state == Player.STATE_ENDED) isPlaying = false
                     }
+                    override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                        val hasVideo = tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
+                        if (hasVideo) {
+                            isVideo = true
+                        } else if (tracks.groups.isNotEmpty() && secondaryUri != null) {
+                            isVideo = false
+                        }
+                    }
                     override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                         if (videoSize.width > 0 && videoSize.height > 0) {
                             isVideo = true
@@ -129,6 +140,9 @@ class EddyMediaPlayer(private val context: Context) {
         mainHandler.post {
             currentTabId = tabId
             onFallbackToTab = onErrorFallback
+            primaryUri = uri
+            secondaryUri = audioUri
+            startedAtMs = android.os.SystemClock.elapsedRealtime()
             mediaUrl = uri.toString()
             title = displayTitle.ifBlank { uri.lastPathSegment ?: "Media" }
             isVideo = likelyVideo
@@ -153,6 +167,33 @@ class EddyMediaPlayer(private val context: Context) {
             p.prepare()
             p.playWhenReady = true
             MediaService.start(context)
+        }
+    }
+
+    fun attachSecondaryTrack(uri: Uri, headers: Map<String, String> = emptyMap()) {
+        mainHandler.post {
+            val first = primaryUri ?: return@post
+            if (!isActive || secondaryUri != null) return@post
+            if (first.toString() == uri.toString()) return@post
+            if (android.os.SystemClock.elapsedRealtime() - startedAtMs > 5_000L) return@post
+            secondaryUri = uri
+            isVideo = true
+            headers["User-Agent"]?.let { httpFactory.setUserAgent(it) }
+            val extraHeaders = headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+            if (extraHeaders.isNotEmpty()) httpFactory.setDefaultRequestProperties(extraHeaders)
+            val p = ensurePlayer()
+            val pos = p.currentPosition.coerceAtLeast(0L)
+            val meta = MediaMetadata.Builder().setTitle(title).build()
+            val dsFactory = DefaultDataSource.Factory(context, httpFactory)
+            val msFactory = DefaultMediaSourceFactory(dsFactory)
+            val source1 = msFactory.createMediaSource(MediaItem.Builder().setUri(first).setMediaMetadata(meta).build())
+            val source2 = msFactory.createMediaSource(MediaItem.fromUri(uri))
+            p.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(source1, source2))
+            p.volume = if (isMuted) 0f else 1f
+            p.setPlaybackSpeed(speed)
+            p.prepare()
+            if (pos > 0L) p.seekTo(pos)
+            p.playWhenReady = true
         }
     }
 
@@ -194,6 +235,9 @@ class EddyMediaPlayer(private val context: Context) {
             isMuted = false
             mediaUrl = ""
             title = ""
+            primaryUri = null
+            secondaryUri = null
+            startedAtMs = 0L
             currentTabId = null
             onFallbackToTab = null
             MediaService.stop(context)
