@@ -86,22 +86,30 @@ class TabManager(
     }
 
     private fun isYoutubeBgTab(tab: BrowserTab): Boolean {
-        if (!settings().youtubeBackgroundAudio) return false
         val h = app.eddy.browser.util.UrlUtils.host(tab.url)
-        return h.endsWith("youtube.com") || h.endsWith("youtu.be")
+        return h.endsWith("youtube.com") || h.endsWith("youtu.be") || h.endsWith("youtube-nocookie.com")
+    }
+
+    fun isProtectedAiTab(tab: BrowserTab): Boolean {
+        val h = app.eddy.browser.util.UrlUtils.host(tab.url).lowercase()
+        if (h.isEmpty()) return false
+        return AI_CHAT_HOSTS.any { domain -> h == domain || h.endsWith(".$domain") }
     }
 
     fun select(tab: BrowserTab) {
         val previous = selected
         if (previous != null && previous !== tab) {
             thumbnails.capture(previous)
-            if (!isYoutubeBgTab(previous)) {
+            if (!isYoutubeBgTab(previous) && !isProtectedAiTab(previous)) {
                 previous.webView?.onPause()
             }
         }
         selectedId = tab.id
         tab.lastActive = System.currentTimeMillis()
         tab.webView?.onResume()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && isProtectedAiTab(tab)) {
+            runCatching { tab.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
+        }
         if (tab.webView == null && !tab.isHome) scope.launch { ensureWebView(tab) }
         evictInactive(MAX_LIVE)
         requestPersist()
@@ -302,7 +310,7 @@ class TabManager(
     // ---- memory ---------------------------------------------------------------------------
 
     fun evictInactive(keep: Int) {
-        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia && !isYoutubeBgTab(it) }
+        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia && !isYoutubeBgTab(it) && !isProtectedAiTab(it) }
             .sortedByDescending { it.lastActive }
             .drop((keep - 1).coerceAtLeast(0))
             .forEach(::evict)
@@ -320,7 +328,7 @@ class TabManager(
 
     fun onTrimMemory(level: Int) {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
-            tabs.filter { it.webView != null && it.id != selectedId }.forEach(::evict)
+            tabs.filter { it.webView != null && it.id != selectedId && !isProtectedAiTab(it) }.forEach(::evict)
         } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             evictInactive(1)
         }
@@ -442,5 +450,32 @@ class TabManager(
     private companion object {
         const val MAX_LIVE = 4
         const val MAX_CLOSED = 10
+        val AI_CHAT_HOSTS = setOf(
+            "://google.com",
+            "://google.com",
+            "://google.com",
+            "chatgpt.com",
+            "openai.com",
+            "claude.ai",
+            "anthropic.com",
+            "deepseek.com",
+            "grok.com",
+            "x.com",
+            "://microsoft.com",
+            "m365.cloud.microsoft",
+            "perplexity.ai",
+            "qwen.ai",
+            "chat.mistral.ai",
+            "mistral.ai",
+            "kimi.com",
+            "moonshot.cn",
+            "chatglm.cn",
+            "z.ai",
+            "meta.ai",
+            "poe.com",
+            "huggingface.co",
+            "duck.ai",
+            "duckduckgo.com",
+        )
     }
 }

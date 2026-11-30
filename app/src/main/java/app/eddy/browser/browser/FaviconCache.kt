@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -16,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Memory + disk favicon store keyed by host. Incognito icons stay in memory only. */
 class FaviconCache(context: Context, private val scope: CoroutineScope) {
-    private val fastCache = runCatching { (context.applicationContext as app.eddy.browser.EddyApp).container.settings.value.fastCacheOptimization }.getOrDefault(true)
+    private val fastCache: Boolean = runCatching { (context.applicationContext as app.eddy.browser.EddyApp).container.settings.value.fastCacheOptimization }.getOrDefault(true)
     private val memory = LruCache<String, Bitmap>(if (fastCache) 256 else 96)
     private val dir = File(context.cacheDir, "favicons").apply { mkdirs() }
     private val misses = ConcurrentHashMap.newKeySet<String>()
@@ -51,7 +52,7 @@ class FaviconCache(context: Context, private val scope: CoroutineScope) {
             inFlight[host]?.let { return runCatching { it.await() }.getOrNull() }
         }
         return kotlinx.coroutines.coroutineScope {
-            val job = kotlinx.coroutines.async(Dispatchers.IO) {
+            val job = this@coroutineScope.async(Dispatchers.IO) {
                 runCatching {
                     val conn = URL("https://$host/favicon.ico").openConnection() as HttpURLConnection
                     conn.connectTimeout = 6000
