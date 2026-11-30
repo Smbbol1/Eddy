@@ -490,5 +490,12 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             { v -> vm.launchSettings { it.copy(media3Youtube = v) } },
             "Permitir que YouTube use el reproductor flotante Media3 (desactívalo si falla la reproducción)",
         )
+        GroupDivider()
+        SwitchRow(
+            "Audio en segundo plano de YouTube (WebView)",
+            s.youtubeBackgroundAudio,
+            { v -> vm.launchSettings { it.copy(youtubeBackgroundAudio = v) } },
+            "Seguir escuchando el audio de YouTube en su reproductor nativo al cambiar de pestaña",
+        )
     }
 }

@@ -22,6 +22,7 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
     var desktopScript: ScriptHandler? = null
     var cosmeticScript: ScriptHandler? = null
     var youtubeScript: ScriptHandler? = null
+    var youtubeBgScript: ScriptHandler? = null
     var incognito = false
     /** Uptime of the last tap or key press, the native side of "user activation" for bridges a page could call directly. */
     var lastInteraction = 0L

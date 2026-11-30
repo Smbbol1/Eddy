@@ -109,13 +109,16 @@ fun Media3MiniPlayer(
                     Box(Modifier.fillMaxSize()) {
                         AndroidView(
                             factory = { ctx ->
-                                PlayerView(ctx).apply {
+                                (android.view.LayoutInflater.from(ctx).inflate(app.eddy.browser.R.layout.eddy_texture_player, null, false) as PlayerView).apply {
                                     useController = false
                                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                     player = controller.playerOrNull
                                 }
                             },
-                            update = { if (it.player == null) it.player = controller.playerOrNull },
+                            update = { view ->
+                                val p = controller.playerOrNull
+                                if (view.player !== p) view.player = p
+                            },
                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
                         )
                         if (showControls) {

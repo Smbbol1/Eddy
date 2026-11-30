@@ -138,6 +138,7 @@ class SettingsStore(private val context: Context) {
         val pasteTxtThreshold = intPreferencesKey("paste_txt_threshold")
         val media3BackgroundPlayer = booleanPreferencesKey("media3_background_player")
         val media3Youtube = booleanPreferencesKey("media3_youtube")
+        val youtubeBackgroundAudio = booleanPreferencesKey("youtube_background_audio")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -208,6 +209,7 @@ class SettingsStore(private val context: Context) {
             pasteTxtThreshold = this[K.pasteTxtThreshold] ?: d.pasteTxtThreshold,
             media3BackgroundPlayer = this[K.media3BackgroundPlayer] ?: d.media3BackgroundPlayer,
             media3Youtube = this[K.media3Youtube] ?: d.media3Youtube,
+            youtubeBackgroundAudio = this[K.youtubeBackgroundAudio] ?: d.youtubeBackgroundAudio,
         )
     }
 
@@ -275,6 +277,7 @@ class SettingsStore(private val context: Context) {
         this[K.pasteTxtThreshold] = s.pasteTxtThreshold
         this[K.media3BackgroundPlayer] = s.media3BackgroundPlayer
         this[K.media3Youtube] = s.media3Youtube
+        this[K.youtubeBackgroundAudio] = s.youtubeBackgroundAudio
     }
 
     companion object {

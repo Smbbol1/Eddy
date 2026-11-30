@@ -85,11 +85,19 @@ class TabManager(
         return tab
     }
 
+    private fun isYoutubeBgTab(tab: BrowserTab): Boolean {
+        if (!settings().youtubeBackgroundAudio) return false
+        val h = app.eddy.browser.util.UrlUtils.host(tab.url)
+        return h.endsWith("youtube.com") || h.endsWith("youtu.be")
+    }
+
     fun select(tab: BrowserTab) {
         val previous = selected
         if (previous != null && previous !== tab) {
             thumbnails.capture(previous)
-            previous.webView?.onPause()
+            if (!isYoutubeBgTab(previous)) {
+                previous.webView?.onPause()
+            }
         }
         selectedId = tab.id
         tab.lastActive = System.currentTimeMillis()
@@ -294,7 +302,7 @@ class TabManager(
     // ---- memory ---------------------------------------------------------------------------
 
     fun evictInactive(keep: Int) {
-        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia }
+        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia && !isYoutubeBgTab(it) }
             .sortedByDescending { it.lastActive }
             .drop((keep - 1).coerceAtLeast(0))
             .forEach(::evict)

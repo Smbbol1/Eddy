@@ -185,6 +185,12 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 view.dntScript?.remove()
                 view.dntScript = null
             }
+            if (s.youtubeBackgroundAudio && view.youtubeBgScript == null) {
+                view.youtubeBgScript = WebViewCompat.addDocumentStartJavaScript(view, YOUTUBE_BG_SCRIPT, YOUTUBE_ORIGINS)
+            } else if (!s.youtubeBackgroundAudio) {
+                view.youtubeBgScript?.remove()
+                view.youtubeBgScript = null
+            }
         }
     }
 
@@ -413,5 +419,9 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         private const val DNT_SCRIPT =
             "try{Object.defineProperty(navigator,'doNotTrack',{get:function(){return '1'}});" +
                 "Object.defineProperty(navigator,'globalPrivacyControl',{get:function(){return true}})}catch(e){}"
+        private const val YOUTUBE_BG_SCRIPT =
+            "try{Object.defineProperty(document,'hidden',{get:function(){return false}});" +
+                "Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});" +
+                "document.addEventListener('visibilitychange',function(e){e.stopImmediatePropagation()},true)}catch(e){}"
     }
 }

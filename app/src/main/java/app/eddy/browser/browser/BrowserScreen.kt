@@ -177,13 +177,16 @@ fun BrowserRoot(vm: BrowserViewModel) {
                 ) {
                     AndroidView(
                         factory = { ctx ->
-                            androidx.media3.ui.PlayerView(ctx).apply {
+                            (android.view.LayoutInflater.from(ctx).inflate(R.layout.eddy_texture_player, null, false) as androidx.media3.ui.PlayerView).apply {
                                 useController = false
                                 resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 player = vm.mediaPlayer.playerOrNull
                             }
                         },
-                        update = { if (it.player == null) it.player = vm.mediaPlayer.playerOrNull },
+                        update = { view ->
+                            val p = vm.mediaPlayer.playerOrNull
+                            if (view.player !== p) view.player = p
+                        },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

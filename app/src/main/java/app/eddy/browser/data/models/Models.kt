@@ -64,6 +64,7 @@ data class Settings(
     val pasteTxtThreshold: Int = 300,
     val media3BackgroundPlayer: Boolean = false,
     val media3Youtube: Boolean = false,
+    val youtubeBackgroundAudio: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
     val dynamicColor: Boolean = true,
