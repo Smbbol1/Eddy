@@ -23,7 +23,8 @@ class EddyMediaPlayer(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var exoPlayer: ExoPlayer? = null
     private var onFallbackToTab: ((String) -> Unit)? = null
-    private var currentTabId: String? = null
+    var currentTabId: String? = null
+        private set
 
     var isActive by mutableStateOf(false)
         private set
