@@ -108,6 +108,7 @@ fun BrowserBar(
     tabCount: Int,
     compact: Boolean,
     onBack: () -> Unit,
+    onForward: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
     onSiteInfo: () -> Unit,
@@ -151,14 +152,6 @@ fun BrowserBar(
                 )
             } else if (settings.row2HeightDp >= 5f) {
                 Row(Modifier.fillMaxSize().padding(horizontal = (4f * scale2).dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (settings.showBackButton) {
-                        Box(
-                            Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = tab != null && (tab.canGoBack || !tab.isHome), onClick = onBack),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
-                        }
-                    }
                     Row(
                         Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
                             .clickable(role = Role.Button, onClickLabel = str(R.string.edit_address), onClick = onEdit),
@@ -181,6 +174,30 @@ fun BrowserBar(
                                 Icon(Icons.Rounded.Close, str(R.string.stop_loading), Modifier.size((16f * scale2).coerceAtLeast(2f).dp))
                             }
                         }
+                    }
+                    val canBack = tab != null && (tab.canGoBack || !tab.isHome)
+                    val canForward = tab?.canGoForward == true
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canBack, onClick = onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            str(R.string.back),
+                            Modifier.size((18f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (canBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
+                    }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canForward, onClick = onForward),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowForward,
+                            str(R.string.go),
+                            Modifier.size((18f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (canForward) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
                     }
                     if (settings.showNewTabButton) {
                         Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onNewTab), contentAlignment = Alignment.Center) {

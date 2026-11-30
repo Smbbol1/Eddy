@@ -499,6 +499,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     onSelectTab = vm::selectTab,
                     onCloseTab = vm::closeTab,
                     onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+                    onMoveTab = vm.tabs::move,
                 )
             }
         }
@@ -517,6 +518,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                 tabCount = vm.tabs.tabs.count { it.incognito == (tab?.incognito == true) },
                 compact = !expanded,
                 onBack = vm::goBack,
+                onForward = vm::goForward,
                 onEdit = vm::startEditing,
                 onExpand = vm::showChrome,
                 onSiteInfo = { vm.siteInfoVisible = true },

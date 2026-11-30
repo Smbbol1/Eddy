@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -17,7 +18,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,9 +45,14 @@ fun DesktopTabStrip(
     onSelectTab: (BrowserTab) -> Unit,
     onCloseTab: (BrowserTab) -> Unit,
     onNewTab: () -> Unit,
+    onMoveTab: (BrowserTab, BrowserTab) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
+    var draggedTabId by remember { mutableStateOf<String?>(null) }
+    var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    val currentTabs by rememberUpdatedState(tabs)
+    val swapThresholdPx = with(LocalDensity.current) { (64f * (heightDp.coerceIn(2f, 28f) / 28f).coerceIn(0.2f, 1f)).dp.toPx() }
     val favicons = LocalFavicons.current
     val activeIndex = tabs.indexOfFirst { it.id == selectedId }
     val clampedHeight = heightDp.coerceIn(2f, 28f)
@@ -79,13 +94,51 @@ fun DesktopTabStrip(
                         value = favicons?.load(tab.url)
                     }
 
+                    val isDragging = draggedTabId == tab.id
                     val tabShape = RoundedCornerShape((6f * scale).dp)
                     Row(
                         modifier = Modifier
+                            .zIndex(if (isDragging) 1f else 0f)
+                            .graphicsLayer {
+                                translationX = if (isDragging) dragOffsetX else 0f
+                                scaleX = if (isDragging) 1.05f else 1f
+                                scaleY = if (isDragging) 1.05f else 1f
+                            }
                             .widthIn(min = (90f * scale).coerceAtLeast(36f).dp, max = (165f * scale).coerceAtLeast(60f).dp)
                             .fillMaxHeight()
                             .clip(tabShape)
                             .background(bgColor)
+                            .pointerInput(tab.id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggedTabId = tab.id
+                                        dragOffsetX = 0f
+                                    },
+                                    onDragEnd = {
+                                        draggedTabId = null
+                                        dragOffsetX = 0f
+                                    },
+                                    onDragCancel = {
+                                        draggedTabId = null
+                                        dragOffsetX = 0f
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffsetX += dragAmount.x
+                                        val list = currentTabs
+                                        val idx = list.indexOfFirst { it.id == tab.id }
+                                        if (idx >= 0) {
+                                            if (dragOffsetX > swapThresholdPx && idx < list.lastIndex) {
+                                                onMoveTab(list[idx], list[idx + 1])
+                                                dragOffsetX -= swapThresholdPx
+                                            } else if (dragOffsetX < -swapThresholdPx && idx > 0) {
+                                                onMoveTab(list[idx], list[idx - 1])
+                                                dragOffsetX += swapThresholdPx
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                             .then(
                                 if (isSelected) {
                                     Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), tabShape)
