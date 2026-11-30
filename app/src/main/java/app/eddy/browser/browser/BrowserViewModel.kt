@@ -321,17 +321,49 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             )) onboardingSuppressed = true
         viewModelScope.launch {
             ready.await()
-            val dataUri = intent.data
-            val mime = intent.type.orEmpty().lowercase()
-            if (intent.action == Intent.ACTION_VIEW && dataUri != null && settings.media3BackgroundPlayer &&
-                (mime.startsWith("audio/") || mime.startsWith("video/") ||
-                    dataUri.toString().substringBefore('?').lowercase().let { u ->
-                        u.endsWith(".mp3") || u.endsWith(".m4a") || u.endsWith(".ogg") || u.endsWith(".wav") ||
-                            u.endsWith(".mp4") || u.endsWith(".webm") || u.endsWith(".m3u8") || u.endsWith(".mkv")
-                    })
+            val streamUri = if (intent.action == Intent.ACTION_SEND) {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            } else null
+            val dataUri = intent.data ?: streamUri
+            val resolvedMime = (intent.type ?: dataUri?.let { runCatching { app.contentResolver.getType(it) }.getOrNull() }).orEmpty().lowercase()
+            val displayName = dataUri?.let { uri ->
+                if (uri.scheme == "content") {
+                    runCatching {
+                        app.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                            if (c.moveToFirst()) c.getString(0) else null
+                        }
+                    }.getOrNull()
+                } else null
+            } ?: dataUri?.lastPathSegment?.substringAfterLast('/')
+            val audioExts = setOf(
+                "mp3", "m4a", "flac", "aac", "ogg", "oga", "opus", "wav", "wma", "amr",
+                "alac", "aiff", "aif", "ape", "wv", "mpc", "ac3", "eac3", "dts", "mp2",
+                "mpa", "spx", "caf", "au", "snd", "mka", "ra", "rm", "dsf", "dff", "mid", "midi",
+            )
+            val videoExts = setOf(
+                "mp4", "webm", "mkv", "m3u8", "mpd", "avi", "mov", "3gp", "3g2", "m4v",
+                "ts", "mts", "m2ts", "flv", "f4v", "wmv", "asf", "mpg", "mpeg", "mpe",
+                "mpv", "m2v", "vob", "ogv", "divx", "xvid", "rmvb", "rm", "hevc",
+                "h264", "h265", "264", "265", "mxf", "nut", "dv", "wtv", "dvr-ms",
+            )
+            val videoMimes = setOf(
+                "application/vnd.apple.mpegurl",
+                "application/x-mpegurl",
+                "application/dash+xml",
+                "application/vnd.rn-realmedia",
+                "application/vnd.rn-realmedia-vbr",
+            )
+            val extFromName = displayName?.substringAfterLast('.', "")?.lowercase().orEmpty()
+            val extFromUri = dataUri?.toString()?.substringBefore('?')?.substringAfterLast('.', "")?.lowercase().orEmpty()
+            val isLocalScheme = dataUri?.scheme in setOf("content", "file")
+            val isAudioMedia = resolvedMime.startsWith("audio/") || resolvedMime in setOf("application/ogg", "application/x-flac", "application/x-matroska") || extFromName in audioExts || extFromUri in audioExts
+            val isVideoMedia = resolvedMime.startsWith("video/") || resolvedMime in videoMimes || extFromName in videoExts || extFromUri in videoExts
+            if ((intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND) && dataUri != null &&
+                (isAudioMedia || isVideoMedia) && (isLocalScheme || settings.media3BackgroundPlayer)
             ) {
-                val isVid = mime.startsWith("video/") || dataUri.toString().lowercase().let { it.endsWith(".mp4") || it.endsWith(".webm") || it.endsWith(".mkv") || it.endsWith(".m3u8") }
-                playWithMedia3(dataUri, dataUri.lastPathSegment ?: "Media", likelyVideo = isVid)
+                val titleClean = displayName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: displayName ?: "Media"
+                playWithMedia3(dataUri, titleClean, likelyVideo = isVideoMedia)
                 screen = Screen.BROWSER
                 return@launch
             }
