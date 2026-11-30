@@ -404,6 +404,10 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                 FindLayer(vm, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
                 AutofillLayer(vm, tab, imeVisible, Modifier.align(Alignment.BottomCenter))
                 SaveLoginLayer(vm, tab, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
+                Media3MiniPlayer(
+                    controller = vm.mediaPlayer,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
             if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
         }

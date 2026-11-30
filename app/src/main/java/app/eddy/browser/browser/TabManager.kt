@@ -294,7 +294,7 @@ class TabManager(
     // ---- memory ---------------------------------------------------------------------------
 
     fun evictInactive(keep: Int) {
-        tabs.filter { it.webView != null && it.id != selectedId }
+        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia }
             .sortedByDescending { it.lastActive }
             .drop((keep - 1).coerceAtLeast(0))
             .forEach(::evict)
@@ -311,7 +311,11 @@ class TabManager(
     }
 
     fun onTrimMemory(level: Int) {
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) evictInactive(1)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            tabs.filter { it.webView != null && it.id != selectedId }.forEach(::evict)
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            evictInactive(1)
+        }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) thumbnails.trim()
     }
 

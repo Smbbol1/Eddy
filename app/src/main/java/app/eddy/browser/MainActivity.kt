@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        MediaService.stop(this)
+        if (!vm.mediaPlayer.isPlaying) MediaService.stop(this)
     }
 
     // Started while still in the foreground: Android refuses a foreground-service start once the app is backgrounded.
@@ -193,10 +193,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (customView != null) {
-            runCatching {
-                enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
-            }
+        if (customView != null || (vm.mediaPlayer.isActive && vm.mediaPlayer.isVideo && vm.mediaPlayer.isPlaying)) {
+            enterPipNow()
+        }
+    }
+
+    fun enterPipNow() {
+        runCatching {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
         }
     }
 

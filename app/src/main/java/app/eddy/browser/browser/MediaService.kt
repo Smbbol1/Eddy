@@ -14,19 +14,16 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import app.eddy.browser.EddyApp
 import app.eddy.browser.MainActivity
 import app.eddy.browser.R
 
-/**
- * Keeps page audio and video playing (with a visible notification) after Eddy leaves the screen.
- * Without it the cached-app freezer stops the process a few seconds after the app is backgrounded.
- */
 class MediaService : Service() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val handler = Handler(Looper.getMainLooper())
     private val stopRunnable = Runnable { stopSelf() }
+    private val mediaPlayer by lazy { (application as EddyApp).container.mediaPlayer }
 
-    // Only this app's playback is reported. The grace period covers the gap between tracks or before an ad.
     private val callback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = scheduleStopIfIdle()
     }
@@ -39,10 +36,28 @@ class MediaService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_PAUSE) {
-            pauseAll?.invoke()
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_TOGGLE -> {
+                if (mediaPlayer.isActive) {
+                    mediaPlayer.togglePlayPause()
+                    if (mediaPlayer.isPlaying) {
+                        startForeground(NOTIFICATION_ID, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                    } else {
+                        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, build())
+                    }
+                } else { pauseAll?.invoke(); stopSelf() }
+                return START_NOT_STICKY
+            }
+            ACTION_PAUSE -> {
+                if (mediaPlayer.isActive) mediaPlayer.pause()
+                pauseAll?.invoke(); stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_STOP -> {
+                mediaPlayer.stopAndRelease()
+                pauseAll?.invoke(); stopSelf()
+                return START_NOT_STICKY
+            }
         }
         startForeground(NOTIFICATION_ID, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         audio.registerAudioPlaybackCallback(callback, handler)
@@ -56,29 +71,48 @@ class MediaService : Service() {
         super.onDestroy()
     }
 
-    private fun build() = NotificationCompat.Builder(this, CHANNEL)
-        .setSmallIcon(android.R.drawable.ic_media_play)
-        .setContentTitle(getString(R.string.media_playing))
-        .setOngoing(true)
-        .setContentIntent(
-            PendingIntent.getActivity(
-                this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
-            ),
-        )
-        .addAction(
-            android.R.drawable.ic_media_pause, getString(R.string.media_pause),
-            PendingIntent.getService(this, 0, Intent(this, MediaService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE),
-        )
-        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .build()
+    private fun build(): android.app.Notification {
+        val active = mediaPlayer.isActive
+        val playing = if (active) mediaPlayer.isPlaying else true
+        val contentTitle = if (active && mediaPlayer.title.isNotBlank()) mediaPlayer.title else getString(R.string.media_playing)
+        val toggleIcon = if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val toggleLabel = if (playing) getString(R.string.media_pause) else "Reproducir"
+        val toggleAction = if (active) ACTION_TOGGLE else ACTION_PAUSE
+
+        val builder = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(if (playing) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause)
+            .setContentTitle(contentTitle)
+            .setContentText(if (active) "${mediaPlayer.speed}x · Eddy Media3" else null)
+            .setOngoing(playing)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .addAction(
+                toggleIcon, toggleLabel,
+                PendingIntent.getService(this, 1, Intent(this, MediaService::class.java).setAction(toggleAction), PendingIntent.FLAG_IMMUTABLE),
+            )
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+        if (active) {
+            builder.addAction(
+                android.R.drawable.ic_menu_close_clear_cancel, "Cerrar",
+                PendingIntent.getService(this, 2, Intent(this, MediaService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE),
+            )
+        }
+        return builder.build()
+    }
 
     companion object {
         private const val CHANNEL = "media"
         private const val NOTIFICATION_ID = 7002
+        private const val ACTION_TOGGLE = "app.eddy.browser.TOGGLE_MEDIA"
         private const val ACTION_PAUSE = "app.eddy.browser.PAUSE_MEDIA"
+        private const val ACTION_STOP = "app.eddy.browser.STOP_MEDIA"
         private const val IDLE_STOP_MS = 15_000L
 
-        /** Set by the view model, which owns the tabs. */
         @Volatile var pauseAll: (() -> Unit)? = null
 
         fun createChannel(context: Context) {
@@ -87,10 +121,12 @@ class MediaService : Service() {
             )
         }
 
-        // A paused WebView player stays in the playback list, so also require audio to be actually playing.
-        // ponytail: isMusicActive is device-wide, so another app's music keeps the notification up.
-        fun isPlaying(context: Context) = context.getSystemService(AudioManager::class.java)
-            .let { it.activePlaybackConfigurations.isNotEmpty() && it.isMusicActive }
+        fun isPlaying(context: Context): Boolean {
+            val mpActive = runCatching { (context.applicationContext as EddyApp).container.mediaPlayer.isPlaying }.getOrDefault(false)
+            if (mpActive) return true
+            return context.getSystemService(AudioManager::class.java)
+                .let { it.activePlaybackConfigurations.isNotEmpty() && it.isMusicActive }
+        }
 
         fun start(context: Context) = ContextCompat.startForegroundService(context, Intent(context, MediaService::class.java))
 

@@ -476,4 +476,12 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             onChange = { v -> vm.launchSettings { it.copy(pasteTxtThreshold = (Math.round(v / 100f) * 100)) } },
         )
     }
+    SettingsGroup("Multimedia híbrida") {
+        SwitchRow(
+            "Reproductor interno en segundo plano (Media3)",
+            s.media3BackgroundPlayer,
+            { v -> vm.launchSettings { it.copy(media3BackgroundPlayer = v) } },
+            "Reproduce audio, video y archivos locales fuera de las pestañas con pantalla apagada y PiP",
+        )
+    }
 }

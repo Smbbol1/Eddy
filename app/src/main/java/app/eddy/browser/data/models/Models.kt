@@ -62,6 +62,7 @@ data class Settings(
     val row1HeightDp: Float = 28f,
     val row2HeightDp: Float = 28f,
     val pasteTxtThreshold: Int = 300,
+    val media3BackgroundPlayer: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
     val dynamicColor: Boolean = true,

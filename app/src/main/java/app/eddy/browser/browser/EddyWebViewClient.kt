@@ -236,14 +236,33 @@ class EddyWebViewClient(
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-        if (request.isForMainFrame || (!tab.blockingActive && !tab.trackerBlockingActive)) return null
-        val reqHost = request.url.host?.lowercase() ?: return null
+        val reqUrl = request.url.toString()
+        val reqHost = request.url.host?.lowercase()
         val pageHost = tab.pageHost
-        if (!host.blocker.isRequestBlocked(request.url.toString(), reqHost, pageHost, tab.blockingActive, tab.trackerBlockingActive)) return null
-        tab.blockedRaw++
-        host.blocker.blockedTotal.incrementAndGet()
-        if (!tab.incognito) Log.d("ContentBlocker", "Blocked $reqHost on $pageHost")
-        return blocked(request)
+        if (!request.isForMainFrame && (tab.blockingActive || tab.trackerBlockingActive) && reqHost != null) {
+            if (host.blocker.isRequestBlocked(reqUrl, reqHost, pageHost, tab.blockingActive, tab.trackerBlockingActive)) {
+                tab.blockedRaw++
+                host.blocker.blockedTotal.incrementAndGet()
+                if (!tab.incognito) Log.d("ContentBlocker", "Blocked $reqHost on $pageHost")
+                return blocked(request)
+            }
+        }
+        if (host.settings.media3BackgroundPlayer && !tab.incognito) {
+            val cleanPath = reqUrl.substringBefore('?').substringBefore('#').lowercase()
+            val isStream = MEDIA_SUFFIXES.any { cleanPath.endsWith(it) }
+            if (isStream) {
+                val vm = host as? BrowserViewModel
+                val isVid = cleanPath.endsWith(".mp4") || cleanPath.endsWith(".webm") || cleanPath.endsWith(".m3u8")
+                if (vm != null && vm.mediaPlayer.mediaUrl != reqUrl) {
+                    val mediaTitle = tab.title.ifBlank { request.url.lastPathSegment ?: tab.host }
+                    view.post {
+                        vm.playWithMedia3(request.url, mediaTitle, tab = tab, likelyVideo = isVid)
+                        view.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){m.pause();m.muted=true;})", null)
+                    }
+                }
+            }
+        }
+        return null
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -267,6 +286,7 @@ class EddyWebViewClient(
 
     private companion object {
         const val ERROR_SCHEME = "chrome-error://"
+        val MEDIA_SUFFIXES = listOf(".mp4", ".m3u8", ".mp3", ".webm")
         val IMAGE_SUFFIXES = listOf(".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".ico", ".bmp")
         /** 1x1 fully transparent GIF. */
         val TRANSPARENT_GIF: ByteArray = android.util.Base64.decode(

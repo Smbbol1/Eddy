@@ -86,6 +86,8 @@ class BrowserTab(
     var group by mutableStateOf<String?>(null)
     /** Opened by the page through window.open; closes itself if it lands on a blocked ad host. */
     var popup = false
+    /** Keeps WebView alive in RAM when DRM/blob encrypted media falls back from Media3. */
+    @Volatile var keepAliveForMedia = false
 
     /** Main thread only. */
     fun publishBlocked() { if (blockedCount != blockedRaw) blockedCount = blockedRaw }
