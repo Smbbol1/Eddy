@@ -89,6 +89,7 @@ class EddyMediaPlayer(private val context: Context) {
         displayTitle: String,
         tabId: String? = null,
         likelyVideo: Boolean = false,
+        audioUri: Uri? = null,
         onErrorFallback: ((String) -> Unit)? = null,
     ) {
         mainHandler.post {
@@ -99,11 +100,18 @@ class EddyMediaPlayer(private val context: Context) {
             isVideo = likelyVideo
             isActive = true
             val p = ensurePlayer()
-            val item = MediaItem.Builder()
-                .setUri(uri)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                .build()
-            p.setMediaItem(item)
+            val meta = MediaMetadata.Builder().setTitle(title).build()
+            val videoItem = MediaItem.Builder().setUri(uri).setMediaMetadata(meta).build()
+            if (audioUri != null) {
+                val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+                val dsFactory = DefaultDataSource.Factory(context, httpFactory)
+                val msFactory = DefaultMediaSourceFactory(dsFactory)
+                val videoSource = msFactory.createMediaSource(videoItem)
+                val audioSource = msFactory.createMediaSource(MediaItem.fromUri(audioUri))
+                p.setMediaSource(androidx.media3.exoplayer.source.MergingMediaSource(videoSource, audioSource))
+            } else {
+                p.setMediaItem(videoItem)
+            }
             p.setPlaybackSpeed(speed)
             p.prepare()
             p.playWhenReady = true

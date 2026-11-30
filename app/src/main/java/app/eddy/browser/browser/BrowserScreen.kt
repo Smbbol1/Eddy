@@ -166,6 +166,27 @@ fun BrowserRoot(vm: BrowserViewModel) {
         }
 
         CompositionLocalProvider(LocalFavicons provides vm.favicons) {
+            if (vm.isInPipMode && vm.mediaPlayer.isActive && vm.mediaPlayer.isVideo) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(androidx.compose.ui.graphics.Color.Black)
+                        .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                ) {
+                    AndroidView(
+                        factory = { ctx ->
+                            androidx.media3.ui.PlayerView(ctx).apply {
+                                useController = false
+                                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                player = vm.mediaPlayer.playerOrNull
+                            }
+                        },
+                        update = { if (it.player == null) it.player = vm.mediaPlayer.playerOrNull },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                return@CompositionLocalProvider
+            }
             Box(Modifier.fillMaxSize().background(scheme.background)) {
                 // The page stays composed (so its WebView survives) but is hidden while an overlay covers it. On
                 // Android 10 with three-button navigation the bar otherwise showed through the overlay's bottom edge.

@@ -160,6 +160,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     var linkTarget by mutableStateOf<HitTarget?>(null)
     var customViewActive by mutableStateOf(false)
         private set
+    var isInPipMode by mutableStateOf(false)
     val prompts = mutableStateListOf<Prompt>()
     var savePrompt by mutableStateOf<SaveLoginPrompt?>(null)
         private set
@@ -300,8 +301,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         navigate(UrlUtils.resolve(q, settings.searchEngine))
     }
 
-    fun playWithMedia3(uri: Uri, title: String, tab: BrowserTab? = null, likelyVideo: Boolean = false) {
-        mediaPlayer.play(uri, title, tabId = tab?.id, likelyVideo = likelyVideo) { failedTabId ->
+    fun playWithMedia3(uri: Uri, title: String, tab: BrowserTab? = null, likelyVideo: Boolean = false, audioUri: Uri? = null) {
+        mediaPlayer.play(uri, title, tabId = tab?.id, likelyVideo = likelyVideo, audioUri = audioUri) { failedTabId ->
             tabs.tabs.firstOrNull { it.id == failedTabId }?.keepAliveForMedia = true
         }
     }

@@ -198,9 +198,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        vm.isInPipMode = isInPictureInPictureMode
+    }
+
     fun enterPipNow() {
         runCatching {
-            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+            val w = vm.mediaPlayer.videoWidth.coerceAtLeast(1)
+            val h = vm.mediaPlayer.videoHeight.coerceAtLeast(1)
+            val ratio = (w.toFloat() / h.toFloat()).coerceIn(0.42f, 2.39f)
+            val rational = if (ratio >= 1f) Rational((ratio * 100).toInt(), 100) else Rational(100, (100 / ratio).toInt())
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(rational).build())
         }
     }
 
