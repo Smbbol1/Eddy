@@ -90,9 +90,11 @@ fun DesktopTabStrip(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                    val favicon by produceState(favicons?.peek(tab.url), tab.url) {
-                        value = favicons?.load(tab.url)
+                    val host = tab.host
+                    val cachedIcon by produceState(favicons?.peek(host), host, tab.favicon) {
+                        value = tab.favicon ?: favicons?.load(host) ?: if (host.isNotBlank()) favicons?.fetch(host) else null
                     }
+                    val favicon = tab.favicon ?: cachedIcon
 
                     val isDragging = draggedTabId == tab.id
                     val tabShape = RoundedCornerShape((6f * scale).dp)
@@ -167,7 +169,7 @@ fun DesktopTabStrip(
                         }
                         Spacer(modifier = Modifier.width((4f * scale).dp))
                         Text(
-                            text = tab.title.ifBlank { "Nueva pestaña" },
+                            text = tab.displayTitle("Nueva pestaña"),
                             color = contentColor,
                             fontSize = (11.5f * scale).coerceAtLeast(2f).sp,
                             lineHeight = (13f * scale).coerceAtLeast(2f).sp,
