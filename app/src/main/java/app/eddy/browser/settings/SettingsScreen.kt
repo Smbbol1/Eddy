@@ -30,7 +30,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Gavel
@@ -465,6 +470,50 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             steps = 25,
             onChange = { v -> vm.launchSettings { it.copy(row2HeightDp = v) } },
         )
+        GroupDivider()
+        SliderRow(
+            "Separación entre iconos de barra",
+            "${s.toolbarIconSpacingDp.toInt()} dp",
+            s.toolbarIconSpacingDp,
+            0f..20f,
+            steps = 19,
+            onChange = { v -> vm.launchSettings { it.copy(toolbarIconSpacingDp = v) } },
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(s.toolbarIconSpacingDp.coerceIn(0f, 20f).dp),
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.Search, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Vista previa",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.Rounded.CleaningServices, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.Rounded.Tab, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.Rounded.MoreVert, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
     SettingsGroup("Portapapeles inteligente") {
         SliderRow(

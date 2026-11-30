@@ -61,6 +61,7 @@ data class Settings(
     val showRow2: Boolean = true,
     val row1HeightDp: Float = 28f,
     val row2HeightDp: Float = 28f,
+    val toolbarIconSpacingDp: Float = 0f,
     val pasteTxtThreshold: Int = 300,
     val media3BackgroundPlayer: Boolean = false,
     val media3Youtube: Boolean = false,
