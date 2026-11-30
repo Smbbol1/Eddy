@@ -3,6 +3,13 @@
    <configuration>
       <verify-metadata>true</verify-metadata>
       <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^androidx[.]media3($|([.].*))" regex="true" reason="Official AndroidX Media3"/>
+         <trust group="androidx.recyclerview" reason="Media3 UI transitive"/>
+         <trust group="androidx.media" reason="Media3 Session transitive"/>
+         <trust group="androidx.customview" reason="RecyclerView transitive"/>
+         <trust group="com.google.guava" reason="Media3 Guava transitive"/>
+      </trusted-artifacts>
    </configuration>
    <components>
       <component group="androidx.activity" name="activity" version="1.13.0">
