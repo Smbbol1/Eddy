@@ -2,6 +2,7 @@ package app.eddy.browser.browser
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -78,12 +79,20 @@ fun DesktopTabStrip(
                         value = favicons?.load(tab.url)
                     }
 
+                    val tabShape = RoundedCornerShape((6f * scale).dp)
                     Row(
                         modifier = Modifier
                             .widthIn(min = (90f * scale).coerceAtLeast(36f).dp, max = (165f * scale).coerceAtLeast(60f).dp)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape((6f * scale).dp))
+                            .clip(tabShape)
                             .background(bgColor)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), tabShape)
+                                } else {
+                                    Modifier
+                                }
+                            )
                             .clickable { onSelectTab(tab) }
                             .padding(start = (6f * scale).dp, end = (2f * scale).dp),
                         verticalAlignment = Alignment.CenterVertically

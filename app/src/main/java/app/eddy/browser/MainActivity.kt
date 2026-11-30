@@ -292,9 +292,9 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
         }
         val openDoc = filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params)
-        extra += openDoc
+        extra += getContent
         val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
-        else Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
+        else Intent.createChooser(openDoc, params.title ?: str(R.string.choose_file))
             .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
         try {
             fileLauncher.launch(intent)
