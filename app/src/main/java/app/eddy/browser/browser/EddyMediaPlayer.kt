@@ -44,9 +44,10 @@ class EddyMediaPlayer(private val context: Context) {
 
     val playerOrNull: ExoPlayer? get() = exoPlayer
 
+    private val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+
     private fun ensurePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
-        val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
         val attrs = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -90,6 +91,7 @@ class EddyMediaPlayer(private val context: Context) {
         tabId: String? = null,
         likelyVideo: Boolean = false,
         audioUri: Uri? = null,
+        headers: Map<String, String> = emptyMap(),
         onErrorFallback: ((String) -> Unit)? = null,
     ) {
         mainHandler.post {
@@ -99,11 +101,13 @@ class EddyMediaPlayer(private val context: Context) {
             title = displayTitle.ifBlank { uri.lastPathSegment ?: "Media" }
             isVideo = likelyVideo
             isActive = true
+            headers["User-Agent"]?.let { httpFactory.setUserAgent(it) }
+            val extraHeaders = headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+            httpFactory.setDefaultRequestProperties(extraHeaders)
             val p = ensurePlayer()
             val meta = MediaMetadata.Builder().setTitle(title).build()
             val videoItem = MediaItem.Builder().setUri(uri).setMediaMetadata(meta).build()
             if (audioUri != null) {
-                val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
                 val dsFactory = DefaultDataSource.Factory(context, httpFactory)
                 val msFactory = DefaultMediaSourceFactory(dsFactory)
                 val videoSource = msFactory.createMediaSource(videoItem)

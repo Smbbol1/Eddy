@@ -301,8 +301,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         navigate(UrlUtils.resolve(q, settings.searchEngine))
     }
 
-    fun playWithMedia3(uri: Uri, title: String, tab: BrowserTab? = null, likelyVideo: Boolean = false, audioUri: Uri? = null) {
-        mediaPlayer.play(uri, title, tabId = tab?.id, likelyVideo = likelyVideo, audioUri = audioUri) { failedTabId ->
+    fun playWithMedia3(
+        uri: Uri,
+        title: String,
+        tab: BrowserTab? = null,
+        likelyVideo: Boolean = false,
+        audioUri: Uri? = null,
+        headers: Map<String, String> = emptyMap(),
+    ) {
+        mediaPlayer.play(uri, title, tabId = tab?.id, likelyVideo = likelyVideo, audioUri = audioUri, headers = headers) { failedTabId ->
             tabs.tabs.firstOrNull { it.id == failedTabId }?.keepAliveForMedia = true
         }
     }

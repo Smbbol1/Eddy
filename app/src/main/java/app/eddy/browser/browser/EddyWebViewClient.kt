@@ -250,15 +250,31 @@ class EddyWebViewClient(
         if (host.settings.media3BackgroundPlayer && !tab.incognito) {
             val cleanPath = reqUrl.substringBefore('?').substringBefore('#').lowercase()
             val isStream = MEDIA_SUFFIXES.any { cleanPath.endsWith(it) }
-            if (isStream) {
-                val vm = host as? BrowserViewModel
+            val isSegment = cleanPath.endsWith(".ts") || cleanPath.endsWith(".m4s")
+            val vm = host as? BrowserViewModel
+            if (vm != null && vm.mediaPlayer.isActive && (isStream || isSegment)) {
+                view.post {
+                    view.evaluateJavascript(
+                        "(function(){document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();m.muted=true;m.volume=0;}catch(e){}});})()",
+                        null,
+                    )
+                }
+            }
+            if (isStream && vm != null && vm.mediaPlayer.mediaUrl != reqUrl) {
                 val isVid = cleanPath.endsWith(".mp4") || cleanPath.endsWith(".webm") || cleanPath.endsWith(".m3u8")
-                if (vm != null && vm.mediaPlayer.mediaUrl != reqUrl) {
-                    val mediaTitle = tab.title.ifBlank { request.url.lastPathSegment ?: tab.host }
-                    view.post {
-                        vm.playWithMedia3(request.url, mediaTitle, tab = tab, likelyVideo = isVid)
-                        view.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(m){m.pause();m.muted=true;})", null)
-                    }
+                val mediaTitle = tab.title.ifBlank { request.url.lastPathSegment ?: tab.host }
+                val headers = buildMap {
+                    request.requestHeaders.forEach { (k, v) -> if (v.isNotBlank()) put(k, v) }
+                    if (!containsKey("Referer") && tab.url.startsWith("http")) put("Referer", tab.url)
+                    val ck = factory.cookieManager(tab.incognito).getCookie(reqUrl)
+                    if (!ck.isNullOrBlank()) put("Cookie", ck)
+                }
+                view.post {
+                    vm.playWithMedia3(request.url, mediaTitle, tab = tab, likelyVideo = isVid, headers = headers)
+                    view.evaluateJavascript(
+                        "(function(){if(!window.__eddyMuteHook){window.__eddyMuteHook=setInterval(function(){document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused||!m.muted){m.pause();m.muted=true;m.volume=0;}});},400);}})()",
+                        null,
+                    )
                 }
             }
         }

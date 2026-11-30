@@ -169,25 +169,29 @@ fun BrowserRoot(vm: BrowserViewModel) {
 
         CompositionLocalProvider(LocalFavicons provides vm.favicons) {
             if (vm.isInPipMode && vm.mediaPlayer.isActive && vm.mediaPlayer.isVideo) {
+                val aspect = (vm.mediaPlayer.videoWidth.toFloat() / vm.mediaPlayer.videoHeight.coerceAtLeast(1).toFloat())
+                    .coerceIn(0.42f, 2.39f)
                 Box(
-                    Modifier
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
                         .fillMaxSize()
-                        .background(androidx.compose.ui.graphics.Color.Black)
-                        .clip(RoundedCornerShape(16.dp)),
+                        .background(androidx.compose.ui.graphics.Color.Black),
                 ) {
                     AndroidView(
                         factory = { ctx ->
-                            (android.view.LayoutInflater.from(ctx).inflate(R.layout.eddy_texture_player, null, false) as androidx.media3.ui.PlayerView).apply {
-                                useController = false
-                                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                player = vm.mediaPlayer.playerOrNull
+                            android.view.TextureView(ctx).apply {
+                                vm.mediaPlayer.playerOrNull?.setVideoTextureView(this)
                             }
                         },
-                        update = { view ->
-                            val p = vm.mediaPlayer.playerOrNull
-                            if (view.player !== p) view.player = p
+                        update = { tv ->
+                            vm.mediaPlayer.playerOrNull?.setVideoTextureView(tv)
                         },
-                        modifier = Modifier.fillMaxSize(),
+                        onRelease = { tv ->
+                            vm.mediaPlayer.playerOrNull?.clearVideoTextureView(tv)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .androidx.compose.foundation.layout.aspectRatio(aspect),
                     )
                 }
                 return@CompositionLocalProvider
