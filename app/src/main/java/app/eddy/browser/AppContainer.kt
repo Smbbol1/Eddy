@@ -20,8 +20,6 @@ import app.eddy.browser.data.models.Settings
 import app.eddy.browser.data.preferences.SettingsStore
 import app.eddy.browser.downloads.DownloadEngine
 import app.eddy.browser.browser.EddyMediaPlayer
-import app.eddy.browser.browser.EddyMediaPlayer
-import app.eddy.browser.browser.EddyMediaPlayer
 import app.eddy.browser.browser.MediaService
 import app.eddy.browser.downloads.DownloadService
 import app.eddy.browser.history.HistoryManager
@@ -67,8 +65,6 @@ class AppContainer(private val app: Application) {
     val favicons by lazy { FaviconCache(app, scope) }
     val thumbnails by lazy { TabThumbnailManager(app, scope) }
     val blocker by lazy { ContentBlocker(app, scope) }
-    val mediaPlayer by lazy { EddyMediaPlayer(app) }
-    val mediaPlayer by lazy { EddyMediaPlayer(app) }
     val mediaPlayer by lazy { EddyMediaPlayer(app) }
     val downloads by lazy { DownloadEngine(app, scope, database.downloads(), { settings.value }) { android.webkit.CookieManager.getInstance().getCookie(it).orEmpty() } }
 

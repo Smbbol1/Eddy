@@ -47,7 +47,7 @@ import app.eddy.browser.ui.animation.spatialSpring
 
 @Composable
 fun Media3MiniPlayer(
-    controller: EddyMediaController,
+    controller: EddyMediaPlayer,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -66,16 +66,16 @@ fun Media3MiniPlayer(
             shadowElevation = 6.dp,
         ) {
             Column(Modifier.fillMaxWidth()) {
-                if (pipExpanded && controller.hasVideo) {
+                if (pipExpanded && controller.isVideo) {
                     AndroidView(
                         factory = { ctx ->
                             PlayerView(ctx).apply {
                                 useController = false
-                                player = controller.getOrCreatePlayer()
+                                player = controller.playerOrNull
                             }
                         },
                         update = { view ->
-                            if (view.player == null) view.player = controller.getOrCreatePlayer()
+                            if (view.player == null) view.player = controller.playerOrNull
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -98,7 +98,7 @@ fun Media3MiniPlayer(
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = controller.mediaTitle.ifBlank { "Reproduciendo en segundo plano" },
+                        text = controller.title.ifBlank { "Reproduciendo en segundo plano" },
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -115,7 +115,7 @@ fun Media3MiniPlayer(
                         )
                     }
 
-                    val speedLabel = when (controller.playbackSpeed) {
+                    val speedLabel = when (controller.speed) {
                         1.5f -> "1.5x"
                         2.0f -> "2x"
                         else -> "1x"
@@ -128,7 +128,7 @@ fun Media3MiniPlayer(
                         Text(speedLabel, style = MaterialTheme.typography.labelMedium)
                     }
 
-                    if (controller.hasVideo) {
+                    if (controller.isVideo) {
                         IconButton(
                             onClick = {
                                 pipExpanded = !pipExpanded
