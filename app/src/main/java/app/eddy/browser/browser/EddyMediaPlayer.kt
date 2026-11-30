@@ -31,6 +31,10 @@ class EddyMediaPlayer(private val context: Context) {
         private set
     var isVideo by mutableStateOf(false)
         private set
+    var videoWidth by mutableStateOf(16)
+        private set
+    var videoHeight by mutableStateOf(9)
+        private set
     var title by mutableStateOf("")
         private set
     var mediaUrl by mutableStateOf("")
@@ -63,7 +67,11 @@ class EddyMediaPlayer(private val context: Context) {
                         if (state == Player.STATE_ENDED) isPlaying = false
                     }
                     override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
-                        if (videoSize.width > 0 && videoSize.height > 0) isVideo = true
+                        if (videoSize.width > 0 && videoSize.height > 0) {
+                            isVideo = true
+                            videoWidth = videoSize.width
+                            videoHeight = videoSize.height
+                        }
                     }
                     override fun onPlayerError(error: PlaybackException) {
                         val tabId = currentTabId

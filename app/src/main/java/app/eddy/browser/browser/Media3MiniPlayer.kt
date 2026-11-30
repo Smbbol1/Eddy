@@ -194,31 +194,6 @@ fun Media3MiniPlayer(
                         Text(speedLabel, style = MaterialTheme.typography.labelMedium)
                     }
 
-                    if (controller.isVideo) {
-                        IconButton(
-                            onClick = {
-                                pipExpanded = !pipExpanded
-                                if (pipExpanded) {
-                                    (context as? Activity)?.let { act ->
-                                        runCatching {
-                                            act.enterPictureInPictureMode(
-                                                PictureInPictureParams.Builder()
-                                                    .setAspectRatio(Rational(16, 9))
-                                                    .build()
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PictureInPictureAlt,
-                                contentDescription = "PiP",
-                            )
-                        }
-                    }
-
                     IconButton(
                         onClick = { controller.stopAndRelease() },
                         modifier = Modifier.size(36.dp),
