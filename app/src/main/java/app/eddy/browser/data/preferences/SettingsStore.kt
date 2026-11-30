@@ -137,6 +137,7 @@ class SettingsStore(private val context: Context) {
         val row2HeightDp = floatPreferencesKey("row_2_height_dp")
         val pasteTxtThreshold = intPreferencesKey("paste_txt_threshold")
         val media3BackgroundPlayer = booleanPreferencesKey("media3_background_player")
+        val media3Youtube = booleanPreferencesKey("media3_youtube")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -206,6 +207,7 @@ class SettingsStore(private val context: Context) {
             row2HeightDp = this[K.row2HeightDp] ?: d.row2HeightDp,
             pasteTxtThreshold = this[K.pasteTxtThreshold] ?: d.pasteTxtThreshold,
             media3BackgroundPlayer = this[K.media3BackgroundPlayer] ?: d.media3BackgroundPlayer,
+            media3Youtube = this[K.media3Youtube] ?: d.media3Youtube,
         )
     }
 
@@ -272,6 +274,7 @@ class SettingsStore(private val context: Context) {
         this[K.row2HeightDp] = s.row2HeightDp
         this[K.pasteTxtThreshold] = s.pasteTxtThreshold
         this[K.media3BackgroundPlayer] = s.media3BackgroundPlayer
+        this[K.media3Youtube] = s.media3Youtube
     }
 
     companion object {
