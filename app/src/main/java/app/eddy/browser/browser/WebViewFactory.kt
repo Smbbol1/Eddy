@@ -185,11 +185,8 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 view.dntScript?.remove()
                 view.dntScript = null
             }
-            if (s.youtubeBackgroundAudio && view.youtubeBgScript == null) {
+            if (view.youtubeBgScript == null) {
                 view.youtubeBgScript = WebViewCompat.addDocumentStartJavaScript(view, YOUTUBE_BG_SCRIPT, YOUTUBE_ORIGINS)
-            } else if (!s.youtubeBackgroundAudio) {
-                view.youtubeBgScript?.remove()
-                view.youtubeBgScript = null
             }
         }
     }
@@ -420,8 +417,16 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
             "try{Object.defineProperty(navigator,'doNotTrack',{get:function(){return '1'}});" +
                 "Object.defineProperty(navigator,'globalPrivacyControl',{get:function(){return true}})}catch(e){}"
         private const val YOUTUBE_BG_SCRIPT =
-            "try{Object.defineProperty(document,'hidden',{get:function(){return false}});" +
-                "Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});" +
-                "document.addEventListener('visibilitychange',function(e){e.stopImmediatePropagation()},true)}catch(e){}"
+            "(function(){try{" +
+                "var f=function(){return false},v=function(){return 'visible'};" +
+                "Object.defineProperty(document,'hidden',{configurable:true,get:f});" +
+                "Object.defineProperty(document,'webkitHidden',{configurable:true,get:f});" +
+                "Object.defineProperty(document,'visibilityState',{configurable:true,get:v});" +
+                "Object.defineProperty(document,'webkitVisibilityState',{configurable:true,get:v});" +
+                "Document.prototype.hasFocus=function(){return true};" +
+                "var stop=function(e){e.stopImmediatePropagation();};" +
+                "['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(function(ev){" +
+                "window.addEventListener(ev,stop,true);document.addEventListener(ev,stop,true);});" +
+                "}catch(e){}})()"
     }
 }

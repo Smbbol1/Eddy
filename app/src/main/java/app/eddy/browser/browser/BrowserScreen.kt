@@ -409,6 +409,16 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
             if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
             Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier)) {
+                // Keep inactive tabs with a live WebView attached to the window so YouTube/media audio continues across tab switches.
+                vm.tabs.tabs.forEach { bgTab ->
+                    if (bgTab.id != tab?.id && !bgTab.isHome && bgTab.webView != null) {
+                        androidx.compose.runtime.key("bg_${bgTab.id}") {
+                            Box(Modifier.size(1.dp).alpha(0f)) {
+                                WebContent(bgTab, visible = true)
+                            }
+                        }
+                    }
+                }
                 // Sits in the page area so the screenshot lines up with the page it replaces.
                 if (swipeDir != 0) vm.adjacentTab(-swipeDir)?.let {
                     TabPeek(vm, it, if (atTop) Modifier else Modifier.statusBarsPadding()) { swipe.value - swipeDir * pageWidth }
