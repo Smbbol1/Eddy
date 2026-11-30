@@ -45,14 +45,16 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -89,6 +91,11 @@ fun Media3MiniPlayer(
                 val effectiveMaxW = minOf(maxW, maxH * aspect).coerceAtLeast(minWidth)
                 val cardWidth = (baseWidth * scale).coerceIn(minWidth, effectiveMaxW)
                 val cardHeight = cardWidth / aspect
+                val density = LocalDensity.current
+                val minScale by rememberUpdatedState(minWidth / baseWidth)
+                val maxScale by rememberUpdatedState(effectiveMaxW / baseWidth)
+                val maxPanX by rememberUpdatedState(with(density) { ((maxWidth - cardWidth) / 2f).coerceAtLeast(0.dp).toPx() })
+                val maxPanYUp by rememberUpdatedState(with(density) { (maxHeight - cardHeight - 24.dp).coerceAtLeast(0.dp).toPx() })
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -96,12 +103,15 @@ fun Media3MiniPlayer(
                     shadowElevation = 8.dp,
                     modifier = Modifier
                         .padding(12.dp)
-                        .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
-                        .pointerInput(baseWidth, effectiveMaxW) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                offsetX += pan.x
-                                offsetY += pan.y
-                                scale = (scale * zoom).coerceIn(minWidth / baseWidth, effectiveMaxW / baseWidth)
+                        .graphicsLayer {
+                            translationX = offsetX
+                            translationY = offsetY
+                        }
+                        .pointerInput(Unit) {
+                            detectTransformGestures(panZoomLock = false) { _, pan, zoom, _ ->
+                                scale = (scale * zoom).coerceIn(minScale, maxScale)
+                                offsetX = (offsetX + pan.x).coerceIn(-maxPanX, maxPanX)
+                                offsetY = (offsetY + pan.y).coerceIn(-maxPanYUp, 0f)
                             }
                         }
                         .clickable { showControls = !showControls }
@@ -112,14 +122,14 @@ fun Media3MiniPlayer(
                         AndroidView(
                             factory = { ctx ->
                                 android.view.TextureView(ctx).apply {
-                                    controller.playerOrNull?.setVideoTextureView(this)
+                                    controller.attachTextureView(this)
                                 }
                             },
                             update = { tv ->
-                                controller.playerOrNull?.setVideoTextureView(tv)
+                                controller.attachTextureView(tv)
                             },
                             onRelease = { tv ->
-                                controller.playerOrNull?.clearVideoTextureView(tv)
+                                controller.detachTextureView(tv)
                             },
                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
                         )

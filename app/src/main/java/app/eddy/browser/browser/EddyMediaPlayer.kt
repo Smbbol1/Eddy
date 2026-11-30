@@ -45,6 +45,36 @@ class EddyMediaPlayer(private val context: Context) {
         private set
 
     val playerOrNull: ExoPlayer? get() = exoPlayer
+    private var activeTextureView: android.view.TextureView? = null
+
+    fun attachTextureView(tv: android.view.TextureView) {
+        if (activeTextureView !== tv) {
+            activeTextureView = tv
+            exoPlayer?.setVideoTextureView(tv)
+        }
+    }
+
+    fun detachTextureView(tv: android.view.TextureView) {
+        if (activeTextureView === tv) {
+            activeTextureView = null
+            exoPlayer?.clearVideoTextureView(tv)
+        }
+    }
+    private var activeTextureView: android.view.TextureView? = null
+
+    fun attachTextureView(tv: android.view.TextureView) {
+        if (activeTextureView !== tv) {
+            activeTextureView = tv
+            exoPlayer?.setVideoTextureView(tv)
+        }
+    }
+
+    fun detachTextureView(tv: android.view.TextureView) {
+        if (activeTextureView === tv) {
+            activeTextureView = null
+            exoPlayer?.clearVideoTextureView(tv)
+        }
+    }
 
     private val httpFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
 
@@ -60,7 +90,7 @@ class EddyMediaPlayer(private val context: Context) {
         val batteryOpt = appSettings?.batteryOptimization ?: true
         val loadControl = if (fastStart) {
             androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                .setBufferDurationsMs(10_000, 25_000, 1_000, 2_000)
+                .setBufferDurationsMs(12_000, 30_000, 1_500, 2_500)
                 .build()
         } else {
             androidx.media3.exoplayer.DefaultLoadControl()
@@ -168,6 +198,8 @@ class EddyMediaPlayer(private val context: Context) {
 
     fun stopAndRelease() {
         mainHandler.post {
+            activeTextureView = null
+            activeTextureView = null
             exoPlayer?.run { stop(); release() }
             exoPlayer = null
             isActive = false

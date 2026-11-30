@@ -182,14 +182,14 @@ fun BrowserRoot(vm: BrowserViewModel) {
                     AndroidView(
                         factory = { ctx ->
                             android.view.TextureView(ctx).apply {
-                                vm.mediaPlayer.playerOrNull?.setVideoTextureView(this)
+                                vm.mediaPlayer.attachTextureView(this)
                             }
                         },
                         update = { tv ->
-                            vm.mediaPlayer.playerOrNull?.setVideoTextureView(tv)
+                            vm.mediaPlayer.attachTextureView(tv)
                         },
                         onRelease = { tv ->
-                            vm.mediaPlayer.playerOrNull?.clearVideoTextureView(tv)
+                            vm.mediaPlayer.detachTextureView(tv)
                         },
                         modifier = Modifier
                             .fillMaxWidth()

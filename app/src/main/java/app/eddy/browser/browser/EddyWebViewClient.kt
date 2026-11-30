@@ -260,7 +260,8 @@ class EddyWebViewClient(
                     )
                 }
             }
-            if (isStream && vm != null && vm.mediaPlayer.mediaUrl != reqUrl) {
+            val sameTabAlreadyPlaying = vm != null && vm.mediaPlayer.isActive && vm.mediaPlayer.currentTabId == tab.id
+            if (isStream && vm != null && !sameTabAlreadyPlaying && vm.mediaPlayer.mediaUrl != reqUrl) {
                 val isVid = cleanPath.endsWith(".mp4") || cleanPath.endsWith(".webm") || cleanPath.endsWith(".m3u8")
                 val mediaTitle = tab.title.ifBlank { request.url.lastPathSegment ?: tab.host }
                 val headers = buildMap {
