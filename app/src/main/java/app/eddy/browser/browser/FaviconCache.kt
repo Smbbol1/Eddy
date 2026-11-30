@@ -16,9 +16,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Memory + disk favicon store keyed by host. Incognito icons stay in memory only. */
 class FaviconCache(context: Context, private val scope: CoroutineScope) {
-    private val memory = LruCache<String, Bitmap>(96)
+    private val fastCache = runCatching { (context.applicationContext as app.eddy.browser.EddyApp).container.settings.value.fastCacheOptimization }.getOrDefault(true)
+    private val memory = LruCache<String, Bitmap>(if (fastCache) 256 else 96)
     private val dir = File(context.cacheDir, "favicons").apply { mkdirs() }
     private val misses = ConcurrentHashMap.newKeySet<String>()
+    private val inFlight = ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Bitmap?>>()
 
     fun peek(host: String): Bitmap? = memory.get(host)
 
@@ -44,18 +46,30 @@ class FaviconCache(context: Context, private val scope: CoroutineScope) {
     /** Best effort direct fetch of /favicon.ico from the site itself (never a third-party service). */
     suspend fun fetch(host: String): Bitmap? {
         if (host.isEmpty() || host in misses) return null
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val conn = URL("https://$host/favicon.ico").openConnection() as HttpURLConnection
-                conn.connectTimeout = 6000
-                conn.readTimeout = 6000
-                try {
-                    if (conn.responseCode != 200 || conn.contentLength > 256 * 1024) return@runCatching null
-                    BitmapFactory.decodeStream(conn.inputStream)
-                } finally {
-                    conn.disconnect()
-                }
-            }.getOrNull()?.also { put(host, it, persist = true) } ?: run { misses.add(host); null }
+        peek(host)?.let { return it }
+        if (fastCache) {
+            inFlight[host]?.let { return runCatching { it.await() }.getOrNull() }
+        }
+        return kotlinx.coroutines.coroutineScope {
+            val job = kotlinx.coroutines.async(Dispatchers.IO) {
+                runCatching {
+                    val conn = URL("https://$host/favicon.ico").openConnection() as HttpURLConnection
+                    conn.connectTimeout = 6000
+                    conn.readTimeout = 6000
+                    try {
+                        if (conn.responseCode != 200 || conn.contentLength > 256 * 1024) return@runCatching null
+                        BitmapFactory.decodeStream(conn.inputStream)
+                    } finally {
+                        conn.disconnect()
+                    }
+                }.getOrNull()?.also { put(host, it, persist = true) } ?: run { misses.add(host); null }
+            }
+            if (fastCache) inFlight.putIfAbsent(host, job)
+            try {
+                job.await()
+            } finally {
+                if (fastCache) inFlight.remove(host, job)
+            }
         }
     }
 

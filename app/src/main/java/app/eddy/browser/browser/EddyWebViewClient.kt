@@ -271,10 +271,12 @@ class EddyWebViewClient(
                 }
                 view.post {
                     vm.playWithMedia3(request.url, mediaTitle, tab = tab, likelyVideo = isVid, headers = headers)
-                    view.evaluateJavascript(
-                        "(function(){if(!window.__eddyMuteHook){window.__eddyMuteHook=setInterval(function(){document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused||!m.muted){m.pause();m.muted=true;m.volume=0;}});},400);}})()",
-                        null,
-                    )
+                    val hookJs = if (host.settings.batteryOptimization) {
+                        "(function(){if(!window.__eddyMuteHook){var ticks=0;window.__eddyMuteHook=setInterval(function(){ticks++;document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused||!m.muted){m.pause();m.muted=true;m.volume=0;}});if(ticks>25){clearInterval(window.__eddyMuteHook);window.__eddyMuteHook=null;}},400);}})()"
+                    } else {
+                        "(function(){if(!window.__eddyMuteHook){window.__eddyMuteHook=setInterval(function(){document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused||!m.muted){m.pause();m.muted=true;m.volume=0;}});},400);}})()"
+                    }
+                    view.evaluateJavascript(hookJs, null)
                 }
             }
         }

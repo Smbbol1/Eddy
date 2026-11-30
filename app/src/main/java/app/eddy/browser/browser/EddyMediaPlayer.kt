@@ -55,7 +55,18 @@ class EddyMediaPlayer(private val context: Context) {
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
+        val appSettings = runCatching { (context.applicationContext as app.eddy.browser.EddyApp).container.settings.value }.getOrNull()
+        val fastStart = appSettings?.fastMediaStartup ?: true
+        val batteryOpt = appSettings?.batteryOptimization ?: true
+        val loadControl = if (fastStart) {
+            androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                .setBufferDurationsMs(10_000, 25_000, 1_000, 2_000)
+                .build()
+        } else {
+            androidx.media3.exoplayer.DefaultLoadControl()
+        }
         return ExoPlayer.Builder(context)
+            .setLoadControl(loadControl)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(attrs, true)
             .setHandleAudioBecomingNoisy(true)
@@ -64,6 +75,9 @@ class EddyMediaPlayer(private val context: Context) {
                 p.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
                         isPlaying = playing
+                        if (batteryOpt) {
+                            p.setWakeMode(if (playing) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
+                        }
                         if (playing) MediaService.start(context)
                     }
                     override fun onPlaybackStateChanged(state: Int) {

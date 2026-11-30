@@ -139,6 +139,12 @@ class SettingsStore(private val context: Context) {
         val media3BackgroundPlayer = booleanPreferencesKey("media3_background_player")
         val media3Youtube = booleanPreferencesKey("media3_youtube")
         val youtubeBackgroundAudio = booleanPreferencesKey("youtube_background_audio")
+        val batteryOptimization = booleanPreferencesKey("battery_optimization")
+        val fastMediaStartup = booleanPreferencesKey("fast_media_startup")
+        val fastCacheOptimization = booleanPreferencesKey("fast_cache_optimization")
+        val batteryOptimization = booleanPreferencesKey("battery_optimization")
+        val fastMediaStartup = booleanPreferencesKey("fast_media_startup")
+        val fastCacheOptimization = booleanPreferencesKey("fast_cache_optimization")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -210,6 +216,12 @@ class SettingsStore(private val context: Context) {
             media3BackgroundPlayer = this[K.media3BackgroundPlayer] ?: d.media3BackgroundPlayer,
             media3Youtube = this[K.media3Youtube] ?: d.media3Youtube,
             youtubeBackgroundAudio = this[K.youtubeBackgroundAudio] ?: d.youtubeBackgroundAudio,
+            batteryOptimization = this[K.batteryOptimization] ?: d.batteryOptimization,
+            fastMediaStartup = this[K.fastMediaStartup] ?: d.fastMediaStartup,
+            fastCacheOptimization = this[K.fastCacheOptimization] ?: d.fastCacheOptimization,
+            batteryOptimization = this[K.batteryOptimization] ?: d.batteryOptimization,
+            fastMediaStartup = this[K.fastMediaStartup] ?: d.fastMediaStartup,
+            fastCacheOptimization = this[K.fastCacheOptimization] ?: d.fastCacheOptimization,
         )
     }
 
@@ -278,6 +290,12 @@ class SettingsStore(private val context: Context) {
         this[K.media3BackgroundPlayer] = s.media3BackgroundPlayer
         this[K.media3Youtube] = s.media3Youtube
         this[K.youtubeBackgroundAudio] = s.youtubeBackgroundAudio
+        this[K.batteryOptimization] = s.batteryOptimization
+        this[K.fastMediaStartup] = s.fastMediaStartup
+        this[K.fastCacheOptimization] = s.fastCacheOptimization
+        this[K.batteryOptimization] = s.batteryOptimization
+        this[K.fastMediaStartup] = s.fastMediaStartup
+        this[K.fastCacheOptimization] = s.fastCacheOptimization
     }
 
     companion object {

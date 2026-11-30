@@ -376,6 +376,29 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     fun goForward() { tabs.selected?.webView?.takeIf { it.canGoForward() }?.goForward() }
 
+    /** Libera RAM nativa y texturas DOM fuera de pantalla sin recargar ni perder conversaciones activas de IA. */
+    fun cleanRam() {
+        thumbnails.trim()
+        tabs.evictInactive(1)
+        val activeView = tabs.selected?.webView
+        if (activeView != null) {
+            val js = "(function(){var count=0;var vh=window.innerHeight||800;" +
+                "document.querySelectorAll('article,section,pre,img,canvas,video,[data-message-author-role],[class*=message],[class*=turn]').forEach(function(el){" +
+                "var r=el.getBoundingClientRect();" +
+                "if(r.bottom < -vh*1.5){el.style.contentVisibility='auto';if(!el.style.containIntrinsicSize)el.style.containIntrinsicSize='0 120px';count++;}" +
+                "});" +
+                "document.querySelectorAll('img').forEach(function(im){var r=im.getBoundingClientRect();if(r.bottom < -vh*2){im.decoding='async';im.loading='lazy';}});" +
+                "return count;})()"
+            activeView.evaluateJavascript(js) { _ ->
+                System.gc()
+                snackbar("RAM liberada manteniendo la conversación activa")
+            }
+        } else {
+            System.gc()
+            snackbar("RAM liberada")
+        }
+    }
+
     fun reloadOrStop() {
         val tab = tabs.selected ?: return
         if (tab.isLoading && tab.error == null) tab.webView?.stopLoading() else reload()

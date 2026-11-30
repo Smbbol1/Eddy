@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
@@ -109,6 +110,7 @@ fun BrowserBar(
     compact: Boolean,
     onBack: () -> Unit,
     onForward: () -> Unit = {},
+    onCleanRam: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
     onSiteInfo: () -> Unit,
@@ -197,6 +199,17 @@ fun BrowserBar(
                             str(R.string.go),
                             Modifier.size((18f * scale2).coerceAtLeast(2f).dp),
                             tint = if (canForward) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
+                    }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onCleanRam),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.CleaningServices,
+                            "Limpiar RAM",
+                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                     if (settings.showNewTabButton) {

@@ -498,4 +498,26 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             "Seguir escuchando el audio de YouTube en su reproductor nativo al cambiar de pestaña",
         )
     }
+    SettingsGroup("Rendimiento y batería") {
+        SwitchRow(
+            "Ahorro de batería en pestañas y scripts",
+            s.batteryOptimization,
+            { v -> vm.launchSettings { it.copy(batteryOptimization = v) } },
+            "Pausa pestañas estáticas protegiendo chats de IA y multimedia, detiene bucles JS y libera red en pausa",
+        )
+        GroupDivider()
+        SwitchRow(
+            "Inicio rápido de video en vivo",
+            s.fastMediaStartup,
+            { v -> vm.launchSettings { it.copy(fastMediaStartup = v) } },
+            "Reduce el buffer inicial de ExoPlayer para que canales en vivo y videos arranquen más rápido con menos RAM",
+        )
+        GroupDivider()
+        SwitchRow(
+            "Caché acelerada de iconos y filtros",
+            s.fastCacheOptimization,
+            { v -> vm.launchSettings { it.copy(fastCacheOptimization = v) } },
+            "Amplía la caché de favicons a 256, evita descargas duplicadas y omite doble análisis de bloqueadores",
+        )
+    }
 }

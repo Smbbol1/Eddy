@@ -30,6 +30,7 @@ class ContentBlocker(private val context: Context, private val scope: CoroutineS
         val trackerUrls: NetworkRules = NetworkRules(emptyList()))
 
     @Volatile private var rules = Rules(emptySet(), emptySet())
+    @Volatile private var lastLoadedSignature: String? = null
     private val firstLoad = CountDownLatch(1)
     private val mutex = Mutex()
     private val cacheDir = File(context.filesDir, "filters").apply { mkdirs() }
@@ -85,7 +86,13 @@ class ContentBlocker(private val context: Context, private val scope: CoroutineS
     }
 
     fun reload(lists: List<FilterList>) {
-        scope.launch(Dispatchers.IO) { loadFromCache(lists) }
+        val fastOpt = runCatching { (context.applicationContext as app.eddy.browser.EddyApp).container.settings.value.fastCacheOptimization }.getOrDefault(true)
+        val sig = lists.filter { it.enabled }.joinToString("|") { "${it.id}:${it.url}:${it.tracker}" }
+        if (fastOpt && sig == lastLoadedSignature && firstLoad.count == 0L) return
+        scope.launch(Dispatchers.IO) {
+            loadFromCache(lists)
+            lastLoadedSignature = sig
+        }
     }
 
     private suspend fun loadFromCache(lists: List<FilterList>) = mutex.withLock {
