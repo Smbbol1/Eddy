@@ -427,6 +427,13 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "var stop=function(e){e.stopImmediatePropagation();};" +
                 "['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(function(ev){" +
                 "window.addEventListener(ev,stop,true);document.addEventListener(ev,stop,true);});" +
+                "var userPaused=false,lastTap=0;" +
+                "['pointerdown','touchstart','click','keydown'].forEach(function(ev){" +
+                "document.addEventListener(ev,function(){lastTap=Date.now();},true);});" +
+                "document.addEventListener('play',function(e){if(e.target&&e.target.tagName==='VIDEO'){userPaused=false;}},true);" +
+                "document.addEventListener('pause',function(e){var t=e.target;if(!t||t.tagName!=='VIDEO'||t.ended)return;" +
+                "if(Date.now()-lastTap<900){userPaused=true;return;}" +
+                "if(!userPaused){setTimeout(function(){if(!userPaused&&t.paused&&!t.ended)t.play().catch(function(){});},120);}},true);" +
                 "}catch(e){}})()"
     }
 }
