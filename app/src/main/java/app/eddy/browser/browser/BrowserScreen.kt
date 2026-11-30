@@ -92,9 +92,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -171,7 +173,7 @@ fun BrowserRoot(vm: BrowserViewModel) {
                     Modifier
                         .fillMaxSize()
                         .background(androidx.compose.ui.graphics.Color.Black)
-                        .androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                        .clip(RoundedCornerShape(16.dp)),
                 ) {
                     AndroidView(
                         factory = { ctx ->
