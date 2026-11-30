@@ -41,6 +41,8 @@ class EddyMediaPlayer(private val context: Context) {
         private set
     var speed by mutableFloatStateOf(1.0f)
         private set
+    var isMuted by mutableStateOf(false)
+        private set
 
     val playerOrNull: ExoPlayer? get() = exoPlayer
 
@@ -116,6 +118,7 @@ class EddyMediaPlayer(private val context: Context) {
             } else {
                 p.setMediaItem(videoItem)
             }
+            p.volume = if (isMuted) 0f else 1f
             p.setPlaybackSpeed(speed)
             p.prepare()
             p.playWhenReady = true
@@ -126,6 +129,11 @@ class EddyMediaPlayer(private val context: Context) {
     fun togglePlayPause() {
         val p = exoPlayer ?: return
         if (p.isPlaying) p.pause() else p.play()
+    }
+
+    fun toggleMute() {
+        isMuted = !isMuted
+        exoPlayer?.volume = if (isMuted) 0f else 1f
     }
 
     fun pause() { exoPlayer?.pause() }
@@ -151,6 +159,7 @@ class EddyMediaPlayer(private val context: Context) {
             isActive = false
             isPlaying = false
             isVideo = false
+            isMuted = false
             mediaUrl = ""
             title = ""
             currentTabId = null

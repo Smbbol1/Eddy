@@ -2,7 +2,13 @@ package app.eddy.browser
 
 import app.eddy.browser.util.str
 import android.Manifest
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.graphics.drawable.Icon
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -55,6 +61,8 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_OPEN_DOWNLOADS = BrowserViewModel.MAIN_OPEN_DOWNLOADS
+        private const val ACTION_PIP_TOGGLE_PLAY = "app.eddy.browser.PIP_TOGGLE_PLAY"
+        private const val ACTION_PIP_TOGGLE_MUTE = "app.eddy.browser.PIP_TOGGLE_MUTE"
     }
 
     private val vm: BrowserViewModel by viewModels()
@@ -64,6 +72,21 @@ class MainActivity : ComponentActivity() {
     private var permissionWaiter: CompletableDeferred<Map<String, Boolean>>? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+    private val pipActionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                ACTION_PIP_TOGGLE_PLAY -> {
+                    vm.mediaPlayer.togglePlayPause()
+                    updatePipParams()
+                }
+                ACTION_PIP_TOGGLE_MUTE -> {
+                    vm.mediaPlayer.toggleMute()
+                    updatePipParams()
+                }
+            }
+        }
+    }
 
     private val fileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileCallback ?: return@registerForActivityResult
@@ -106,6 +129,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(
+            this,
+            pipActionReceiver,
+            IntentFilter().apply {
+                addAction(ACTION_PIP_TOGGLE_PLAY)
+                addAction(ACTION_PIP_TOGGLE_MUTE)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         vm.tabs.onActivityCreated(this)
         setContent {
             val settings by vm.settingsState.collectAsStateWithLifecycle()
@@ -177,6 +209,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(pipActionReceiver) }
         hideCustomView()
         vm.tabs.onActivityDestroyed()
         permissionWaiter?.complete(emptyMap())
@@ -201,16 +234,49 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         vm.isInPipMode = isInPictureInPictureMode
+        if (isInPictureInPictureMode) updatePipParams()
+    }
+
+    private fun buildPipParams(): PictureInPictureParams {
+        val w = vm.mediaPlayer.videoWidth.coerceAtLeast(1)
+        val h = vm.mediaPlayer.videoHeight.coerceAtLeast(1)
+        val ratio = (w.toFloat() / h.toFloat()).coerceIn(0.42f, 2.39f)
+        val rational = if (ratio >= 1f) Rational((ratio * 100).toInt(), 100) else Rational(100, (100 / ratio).toInt())
+
+        val playing = vm.mediaPlayer.isPlaying
+        val playIcon = Icon.createWithResource(this, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play)
+        val playLabel = if (playing) "Pausar" else "Reproducir"
+        val playPending = PendingIntent.getBroadcast(
+            this, 101, Intent(ACTION_PIP_TOGGLE_PLAY).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val muted = vm.mediaPlayer.isMuted
+        val muteIcon = Icon.createWithResource(this, if (muted) android.R.drawable.ic_lock_silent_mode else android.R.drawable.ic_lock_silent_mode_off)
+        val muteLabel = if (muted) "Activar sonido" else "Silenciar"
+        val mutePending = PendingIntent.getBroadcast(
+            this, 102, Intent(ACTION_PIP_TOGGLE_MUTE).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(rational)
+            .setActions(
+                listOf(
+                    RemoteAction(muteIcon, muteLabel, muteLabel, mutePending),
+                    RemoteAction(playIcon, playLabel, playLabel, playPending),
+                )
+            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setSeamlessResizeEnabled(true)
+        }
+        return builder.build()
+    }
+
+    private fun updatePipParams() {
+        runCatching { setPictureInPictureParams(buildPipParams()) }
     }
 
     fun enterPipNow() {
-        runCatching {
-            val w = vm.mediaPlayer.videoWidth.coerceAtLeast(1)
-            val h = vm.mediaPlayer.videoHeight.coerceAtLeast(1)
-            val ratio = (w.toFloat() / h.toFloat()).coerceIn(0.42f, 2.39f)
-            val rational = if (ratio >= 1f) Rational((ratio * 100).toInt(), 100) else Rational(100, (100 / ratio).toInt())
-            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(rational).build())
-        }
+        runCatching { enterPictureInPictureMode(buildPipParams()) }
     }
 
     private suspend fun handleEffect(effect: UiEffect) {

@@ -175,6 +175,7 @@ fun BrowserRoot(vm: BrowserViewModel) {
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
+                        .clip(RoundedCornerShape(22.dp))
                         .background(androidx.compose.ui.graphics.Color.Black),
                 ) {
                     AndroidView(
@@ -191,7 +192,8 @@ fun BrowserRoot(vm: BrowserViewModel) {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .androidx.compose.foundation.layout.aspectRatio(aspect),
+                            .androidx.compose.foundation.layout.aspectRatio(aspect)
+                            .clip(RoundedCornerShape(22.dp)),
                     )
                 }
                 return@CompositionLocalProvider

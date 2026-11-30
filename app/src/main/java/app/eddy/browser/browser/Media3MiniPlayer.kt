@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -125,15 +127,7 @@ fun Media3MiniPlayer(
                             VideoFloatingControls(
                                 controller = controller,
                                 onPiP = {
-                                    (context as? Activity)?.let { act ->
-                                        runCatching {
-                                            act.enterPictureInPictureMode(
-                                                PictureInPictureParams.Builder()
-                                                    .setAspectRatio(Rational(controller.videoWidth, controller.videoHeight))
-                                                    .build()
-                                            )
-                                        }
-                                    }
+                                    (context as? app.eddy.browser.MainActivity)?.enterPipNow()
                                 },
                                 onClose = {
                                     offsetX = 0f; offsetY = 0f; scale = 1f
@@ -181,6 +175,16 @@ fun Media3MiniPlayer(
                         Icon(
                             imageVector = if (controller.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (controller.isPlaying) "Pausar" else "Reproducir",
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { controller.toggleMute() },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (controller.isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (controller.isMuted) "Activar sonido" else "Silenciar",
                         )
                     }
 
@@ -245,6 +249,14 @@ private fun androidx.compose.foundation.layout.BoxScope.VideoFloatingControls(
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(onClick = { controller.toggleMute() }, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    imageVector = if (controller.isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = if (controller.isMuted) "Activar sonido" else "Silenciar",
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp),
                 )
             }
             val speedLabel = when (controller.speed) { 1.5f -> "1.5x"; 2.0f -> "2x"; else -> "1x" }
