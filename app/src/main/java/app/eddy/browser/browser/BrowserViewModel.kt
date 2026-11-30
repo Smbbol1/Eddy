@@ -114,6 +114,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     val settingsState: StateFlow<Settings> = container.settings
     override val settings: Settings get() = settingsState.value
     override val blocker = container.blocker
+    val mediaPlayer = container.mediaPlayer
     override val sites = container.sites
     override val favicons = container.favicons
     override var pageBackground: Int = 0xFF000000.toInt()
@@ -202,7 +203,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         // Find belongs to the page it searched; switching tabs closes it instead of showing that page's count here.
         viewModelScope.launch { snapshotFlow { tabs.selectedId }.collect { id -> if (find != null && find?.tabId != id) closeFind() } }
         // ponytail: top-level documents only; media inside cross-origin iframes (embedded players) keeps playing.
-        MediaService.pauseAll = { tabs.tabs.forEach { it.webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m => m.pause())", null) } }
+        MediaService.pauseAll = {
+            if (mediaPlayer.isActive) mediaPlayer.pause()
+            tabs.tabs.forEach { it.webView?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m => m.pause())", null) }
+        }
         viewModelScope.launch {
             // The last session ended without the swipe cleanup running (the system had stopped its service).
             if (settings.clearOnExit && ExitCleanup.pending(app)) runCatching { ExitCleanup.run(app, container) }
@@ -296,6 +300,12 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         navigate(UrlUtils.resolve(q, settings.searchEngine))
     }
 
+    fun playWithMedia3(uri: Uri, title: String, tab: BrowserTab? = null, likelyVideo: Boolean = false) {
+        mediaPlayer.play(uri, title, tabId = tab?.id, likelyVideo = likelyVideo) { failedTabId ->
+            tabs.tabs.firstOrNull { it.id == failedTabId }?.keepAliveForMedia = true
+        }
+    }
+
     fun handleIntent(intent: Intent) {
         if (intent.action in setOf(
                 Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_WEB_SEARCH, Intent.ACTION_PROCESS_TEXT,
@@ -303,6 +313,20 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             )) onboardingSuppressed = true
         viewModelScope.launch {
             ready.await()
+            val dataUri = intent.data
+            val mime = intent.type.orEmpty().lowercase()
+            if (intent.action == Intent.ACTION_VIEW && dataUri != null && settings.media3BackgroundPlayer &&
+                (mime.startsWith("audio/") || mime.startsWith("video/") ||
+                    dataUri.toString().substringBefore('?').lowercase().let { u ->
+                        u.endsWith(".mp3") || u.endsWith(".m4a") || u.endsWith(".ogg") || u.endsWith(".wav") ||
+                            u.endsWith(".mp4") || u.endsWith(".webm") || u.endsWith(".m3u8") || u.endsWith(".mkv")
+                    })
+            ) {
+                val isVid = mime.startsWith("video/") || dataUri.toString().lowercase().let { it.endsWith(".mp4") || it.endsWith(".webm") || it.endsWith(".mkv") || it.endsWith(".m3u8") }
+                playWithMedia3(dataUri, dataUri.lastPathSegment ?: "Media", likelyVideo = isVid)
+                screen = Screen.BROWSER
+                return@launch
+            }
             val text = when (intent.action) {
                 Intent.ACTION_VIEW -> intent.dataString
                 Intent.ACTION_WEB_SEARCH -> intent.getStringExtra("query")
