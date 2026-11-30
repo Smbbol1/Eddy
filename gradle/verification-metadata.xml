@@ -9,6 +9,9 @@
          <trust group="androidx.media" reason="Media3 Session transitive"/>
          <trust group="androidx.customview" reason="RecyclerView transitive"/>
          <trust group="com.google.guava" reason="Media3 Guava transitive"/>
+         <trust group="androidx.collection" reason="Media3 collection transitive"/>
+         <trust group="androidx.exifinterface" reason="Media3 exifinterface transitive"/>
+         <trust group="androidx.lifecycle" reason="Media3 lifecycle-service transitive"/>
       </trusted-artifacts>
    </configuration>
    <components>
