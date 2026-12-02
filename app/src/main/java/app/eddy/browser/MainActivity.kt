@@ -379,6 +379,8 @@ class MainActivity : ComponentActivity() {
             hasCameraIntent = true
         }
         val maxPick = if (android.os.Build.VERSION.SDK_INT >= 33) MediaStore.getPickImagesMaxLimit() else 100
+        val openDoc = filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params)
+        extra += openDoc
         if (wantsPhoto) {
             extra += Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
                 putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
@@ -397,10 +399,8 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
         }
-        val openDoc = filePickerIntent(Intent.ACTION_OPEN_DOCUMENT, params)
-        extra += getContent
         val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
-        else Intent.createChooser(openDoc, params.title ?: str(R.string.choose_file))
+        else Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
             .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
         try {
             fileLauncher.launch(intent)
