@@ -3,22 +3,15 @@ package app.eddy.browser.browser
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -57,8 +50,11 @@ fun DesktopTabStrip(
     val listState = rememberLazyListState()
     var draggedTabId by remember { mutableStateOf<String?>(null) }
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val currentTabs by rememberUpdatedState(tabs)
+    val currentOnCloseTab by rememberUpdatedState(onCloseTab)
     val swapThresholdPx = with(LocalDensity.current) { (64f * (heightDp.coerceIn(2f, 28f) / 28f).coerceIn(0.2f, 1f)).dp.toPx() }
+    val closeThresholdPx = with(LocalDensity.current) { 28.dp.toPx() }
     val favicons = LocalFavicons.current
     val activeIndex = tabs.indexOfFirst { it.id == selectedId }
     val clampedHeight = heightDp.coerceIn(2f, 28f)
@@ -103,12 +99,15 @@ fun DesktopTabStrip(
                     val favicon = tab.favicon ?: cachedIcon
 
                     val isDragging = draggedTabId == tab.id
+                    val willClose = isDragging && dragOffsetY < -closeThresholdPx
                     val tabShape = RoundedCornerShape((6f * scale).dp)
                     Row(
                         modifier = Modifier
                             .zIndex(if (isDragging) 1f else 0f)
                             .graphicsLayer {
                                 translationX = if (isDragging) dragOffsetX else 0f
+                                translationY = if (isDragging) dragOffsetY.coerceAtMost(0f) else 0f
+                                alpha = if (willClose) 0.45f else 1f
                                 scaleX = if (isDragging) 1.05f else 1f
                                 scaleY = if (isDragging) 1.05f else 1f
                             }
@@ -121,18 +120,27 @@ fun DesktopTabStrip(
                                     onDragStart = {
                                         draggedTabId = tab.id
                                         dragOffsetX = 0f
+                                        dragOffsetY = 0f
                                     },
                                     onDragEnd = {
+                                        val shouldClose = dragOffsetY < -closeThresholdPx
+                                        val targetTab = currentTabs.firstOrNull { it.id == tab.id } ?: tab
                                         draggedTabId = null
                                         dragOffsetX = 0f
+                                        dragOffsetY = 0f
+                                        if (shouldClose) {
+                                            currentOnCloseTab(targetTab)
+                                        }
                                     },
                                     onDragCancel = {
                                         draggedTabId = null
                                         dragOffsetX = 0f
+                                        dragOffsetY = 0f
                                     },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
                                         dragOffsetX += dragAmount.x
+                                        dragOffsetY += dragAmount.y
                                         val list = currentTabs
                                         val idx = list.indexOfFirst { it.id == tab.id }
                                         if (idx >= 0) {
@@ -181,52 +189,8 @@ fun DesktopTabStrip(
                             lineHeight = (13f * scale).coerceAtLeast(2f).sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).padding(end = (4f * scale).dp)
                         )
-                        val closeProgress = remember(tab.id) { Animatable(0f) }
-                        val currentTab by rememberUpdatedState(tab)
-                        val currentOnClose by rememberUpdatedState(onCloseTab)
-                        Box(
-                            modifier = Modifier
-                                .size((20f * scale).coerceAtLeast(4f).dp)
-                                .pointerInput(tab.id) {
-                                    detectTapGestures(
-                                        onPress = {
-                                            coroutineScope {
-                                                val closeJob = launch {
-                                                    closeProgress.snapTo(0f)
-                                                    closeProgress.animateTo(
-                                                        targetValue = 1f,
-                                                        animationSpec = tween(durationMillis = 2000, easing = LinearEasing)
-                                                    )
-                                                    currentOnClose(currentTab)
-                                                }
-                                                tryAwaitRelease()
-                                                if (closeJob.isActive) {
-                                                    closeJob.cancel()
-                                                    closeProgress.snapTo(0f)
-                                                }
-                                            }
-                                        }
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (closeProgress.value > 0f) {
-                                CircularProgressIndicator(
-                                    progress = { closeProgress.value },
-                                    modifier = Modifier.size((18f * scale).coerceAtLeast(4f).dp),
-                                    strokeWidth = (1.5f * scale).coerceAtLeast(1f).dp,
-                                    color = androidx.compose.ui.graphics.Color(0xFFE53935),
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Cerrar pestaña",
-                                tint = contentColor,
-                                modifier = Modifier.size((12f * scale).coerceAtLeast(2f).dp)
-                            )
-                        }
                     }
                 }
             }
