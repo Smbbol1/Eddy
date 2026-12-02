@@ -255,7 +255,7 @@ private fun InternalFilePickerContent(
                         OutlinedButton(
                             onClick = {
                                 runCatching { context.startActivity(Intent(AndroidSettings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + context.packageName))) }
-                                    .onFailure { context.startActivity(Intent(AndroidSettings.ACTION_MANAGE_ALL_FILES_ACCESS_SETTINGS)) }
+                                    .onFailure { context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                         ) { Text("Activar acceso directo a archivos (.zip, .txt)") }

@@ -601,7 +601,7 @@ private fun FileManagerPersonalGroup(vm: BrowserViewModel, s: Settings) {
                         val i = Intent(AndroidSettings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))
                         context.startActivity(i)
                     }.onFailure {
-                        context.startActivity(Intent(AndroidSettings.ACTION_MANAGE_ALL_FILES_ACCESS_SETTINGS))
+                        context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}")))
                     }
                 },
                 "Recomendado para leer /sdcard y Descargas sin abrir el selector externo",
