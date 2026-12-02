@@ -158,6 +158,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     var find by mutableStateOf<FindState?>(null)
         private set
     var linkTarget by mutableStateOf<HitTarget?>(null)
+    var internalFileRequest by mutableStateOf<InternalFileRequest?>(null)
     var customViewActive by mutableStateOf(false)
         private set
     var isInPipMode by mutableStateOf(false)
@@ -484,6 +485,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     fun onBack(): Boolean {
         val tab = tabs.selected
         return when {
+            internalFileRequest != null -> { internalFileRequest?.callback?.onReceiveValue(null); internalFileRequest = null; true }
             customViewActive -> { effects.trySend(UiEffect.HideCustomView); true }
             linkTarget != null -> { linkTarget = null; true }
             siteInfoVisible -> { siteInfoVisible = false; true }
@@ -505,7 +507,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     val canHandleBack: Boolean
         get() {
             val tab = tabs.selected
-            return customViewActive || fullscreen || linkTarget != null || siteInfoVisible || menuVisible || find != null || editing ||
+            return internalFileRequest != null || customViewActive || fullscreen || linkTarget != null || siteInfoVisible || menuVisible || find != null || editing ||
                 screen != Screen.BROWSER || tab != null && (tab.canGoBack || !tab.isHome ||
                 tab.openerId?.let { opener -> tabs.tabs.any { it.id == opener } } == true)
         }
@@ -1124,8 +1126,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         else prompts.add(Prompt.ExternalApp(null, safe, fallbackUrl, tab.id))
     }
 
-    override fun requestFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean =
-        effects.trySend(UiEffect.ChooseFile(callback, params)).isSuccess
+    override fun requestFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
+        val s = settings
+        if ((s.internalFileSheet || s.internalFileDrawer) && !params.isCaptureEnabled) {
+            internalFileRequest?.callback?.onReceiveValue(null)
+            internalFileRequest = InternalFileRequest(callback, params, useDrawer = s.internalFileDrawer)
+            return true
+        }
+        return effects.trySend(UiEffect.ChooseFile(callback, params)).isSuccess
+    }
 
     override fun showCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
         customViewActive = true
