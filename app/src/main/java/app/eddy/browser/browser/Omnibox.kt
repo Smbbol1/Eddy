@@ -41,8 +41,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.GppBad
@@ -394,6 +398,13 @@ fun OmniboxEditor(
                     }
                 },
             )
+            if (value.text.isNotEmpty()) {
+                EddyIconButton(Icons.Rounded.ContentCopy, str(R.string.copy), {
+                    context.getSystemService(ClipboardManager::class.java)
+                        ?.setPrimaryClip(ClipData.newPlainText("url", value.text))
+                    Toast.makeText(context, str(R.string.copied), Toast.LENGTH_SHORT).show()
+                })
+            }
             EddyIconButton(Icons.Rounded.ContentPaste, "Pegar adjunto o imagen", {
                 SmartClipboardHelper.readClipboardAttachment(context, txtThreshold)?.let { attachment = it }
             })
