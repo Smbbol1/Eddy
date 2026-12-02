@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var pipWebMuted = false
     private var pipWebPlaying = true
+    private var pipClosedPending = false
 
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -212,6 +213,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (pipClosedPending) {
+            pipClosedPending = false
+            closePipPlaybackCompletely()
+        }
         vm.onStop()
         // pauseTimers is process-wide: reopening on a home or dormant tab cannot resume it.
         // Pause only this view, and keep background playback running.
@@ -221,13 +226,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        pipClosedPending = false
         if (!vm.mediaPlayer.isPlaying) MediaService.stop(this)
     }
 
     // Started while still in the foreground: Android refuses a foreground-service start once the app is backgrounded.
     override fun onPause() {
         super.onPause()
-        if (MediaService.isPlaying(this)) MediaService.start(this)
+        if (!pipClosedPending && MediaService.isPlaying(this)) MediaService.start(this)
     }
 
     override fun onDestroy() {
@@ -255,8 +261,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val wasInPip = vm.isInPipMode
         vm.isInPipMode = isInPictureInPictureMode
-        if (isInPictureInPictureMode) updatePipParams()
+        if (isInPictureInPictureMode) {
+            pipClosedPending = false
+            updatePipParams()
+        } else if (wasInPip) {
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                pipClosedPending = true
+            }
+        }
+    }
+
+    private fun closePipPlaybackCompletely() {
+        if (vm.mediaPlayer.isActive) {
+            vm.mediaPlayer.stopAndRelease()
+        }
+        if (customView != null) {
+            vm.tabs.selected?.webView?.evaluateJavascript(
+                "document.querySelectorAll('video,audio').forEach(function(m){m.pause();m.currentTime=0;})",
+                null,
+            )
+            hideCustomView()
+        }
+        MediaService.stop(this)
     }
 
     private fun buildPipParams(): PictureInPictureParams {
