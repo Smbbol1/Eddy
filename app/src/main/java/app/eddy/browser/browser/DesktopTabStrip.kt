@@ -3,8 +3,12 @@ package app.eddy.browser.browser
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -177,12 +181,40 @@ fun DesktopTabStrip(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+                        val closeProgress = remember(tab.id) { Animatable(0f) }
                         Box(
                             modifier = Modifier
                                 .size((20f * scale).coerceAtLeast(4f).dp)
-                                .clickable { onCloseTab(tab) },
+                                .pointerInput(tab.id) {
+                                    detectTapGestures(
+                                        onPress = {
+                                            val releasedEarly = try {
+                                                closeProgress.animateTo(
+                                                    targetValue = 1f,
+                                                    animationSpec = tween(durationMillis = 2000, easing = LinearEasing)
+                                                )
+                                                false
+                                            } catch (_: Exception) {
+                                                true
+                                            }
+                                            if (!releasedEarly && closeProgress.value >= 1f) {
+                                                onCloseTab(tab)
+                                            } else {
+                                                closeProgress.snapTo(0f)
+                                            }
+                                        }
+                                    )
+                                },
                             contentAlignment = Alignment.Center
                         ) {
+                            if (closeProgress.value > 0f) {
+                                CircularProgressIndicator(
+                                    progress = { closeProgress.value },
+                                    modifier = Modifier.size((18f * scale).coerceAtLeast(4f).dp),
+                                    strokeWidth = (1.5f * scale).coerceAtLeast(1f).dp,
+                                    color = androidx.compose.ui.graphics.Color(0xFFE53935),
+                                )
+                            }
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Cerrar pestaña",
