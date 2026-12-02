@@ -543,6 +543,11 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                 tab = tab,
                 tabCount = vm.tabs.tabs.count { it.incognito == (tab?.incognito == true) },
                 compact = !expanded,
+                onToggleMedia3 = {
+                    val next = !settings.media3BackgroundPlayer
+                    vm.launchSettings { it.copy(media3BackgroundPlayer = next) }
+                    vm.snackbar(if (next) "Reproductor Media3 activado" else "Reproductor Media3 desactivado")
+                },
                 onBack = vm::goBack,
                 onForward = vm::goForward,
                 onCleanRam = vm::cleanRam,

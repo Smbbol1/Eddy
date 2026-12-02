@@ -50,6 +50,8 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.GppBad
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.HeadsetOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -112,6 +114,7 @@ fun BrowserBar(
     tab: BrowserTab?,
     tabCount: Int,
     compact: Boolean,
+    onToggleMedia3: () -> Unit = {},
     onBack: () -> Unit,
     onForward: () -> Unit = {},
     onCleanRam: () -> Unit = {},
@@ -188,6 +191,18 @@ fun BrowserBar(
                     }
                     val canBack = tab != null && (tab.canGoBack || !tab.isHome)
                     val canForward = tab?.canGoForward == true
+                    val media3On = settings.media3BackgroundPlayer
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onToggleMedia3),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (media3On) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff,
+                            "Reproductor Media3",
+                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (media3On) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        )
+                    }
                     Box(
                         Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canBack, onClick = onBack),
                         contentAlignment = Alignment.Center,
