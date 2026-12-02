@@ -69,6 +69,8 @@ data class Settings(
     val batteryOptimization: Boolean = true,
     val fastMediaStartup: Boolean = true,
     val fastCacheOptimization: Boolean = true,
+    val internalFileSheet: Boolean = true,
+    val internalFileDrawer: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
     val dynamicColor: Boolean = true,

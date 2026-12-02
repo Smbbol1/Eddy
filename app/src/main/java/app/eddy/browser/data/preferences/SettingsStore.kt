@@ -143,6 +143,8 @@ class SettingsStore(private val context: Context) {
         val batteryOptimization = booleanPreferencesKey("battery_optimization")
         val fastMediaStartup = booleanPreferencesKey("fast_media_startup")
         val fastCacheOptimization = booleanPreferencesKey("fast_cache_optimization")
+        val internalFileSheet = booleanPreferencesKey("internal_file_sheet")
+        val internalFileDrawer = booleanPreferencesKey("internal_file_drawer")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -218,6 +220,8 @@ class SettingsStore(private val context: Context) {
             batteryOptimization = this[K.batteryOptimization] ?: d.batteryOptimization,
             fastMediaStartup = this[K.fastMediaStartup] ?: d.fastMediaStartup,
             fastCacheOptimization = this[K.fastCacheOptimization] ?: d.fastCacheOptimization,
+            internalFileSheet = this[K.internalFileSheet] ?: d.internalFileSheet,
+            internalFileDrawer = this[K.internalFileDrawer] ?: d.internalFileDrawer,
         )
     }
 
@@ -290,6 +294,8 @@ class SettingsStore(private val context: Context) {
         this[K.batteryOptimization] = s.batteryOptimization
         this[K.fastMediaStartup] = s.fastMediaStartup
         this[K.fastCacheOptimization] = s.fastCacheOptimization
+        this[K.internalFileSheet] = s.internalFileSheet
+        this[K.internalFileDrawer] = s.internalFileDrawer
     }
 
     companion object {

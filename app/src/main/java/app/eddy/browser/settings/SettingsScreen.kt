@@ -569,4 +569,43 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             "Amplía la caché de favicons a 256, evita descargas duplicadas y omite doble análisis de bloqueadores",
         )
     }
+    FileManagerPersonalGroup(vm, s)
+}
+
+@Composable
+private fun FileManagerPersonalGroup(vm: BrowserViewModel, s: Settings) {
+    val context = LocalContext.current
+    val hasAllFiles = remember(vm.screen) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) android.os.Environment.isExternalStorageManager() else true
+    }
+    SettingsGroup("Gestor de archivos") {
+        SwitchRow(
+            "Selector rápido inferior (BottomSheet)",
+            s.internalFileSheet,
+            { v -> vm.launchSettings { it.copy(internalFileSheet = v, internalFileDrawer = if (v) false else it.internalFileDrawer) } },
+            "Abre una hoja inferior instantánea con acceso directo a última captura, fotos, descargas y archivos",
+        )
+        GroupDivider()
+        SwitchRow(
+            "Panel lateral desplegable (Drawer)",
+            s.internalFileDrawer,
+            { v -> vm.launchSettings { it.copy(internalFileDrawer = v, internalFileSheet = if (v) false else it.internalFileSheet) } },
+            "Abre un panel lateral nativo conectado al WebView para explorar carpetas y adjuntar al instante",
+        )
+        if (!hasAllFiles && android.os.Build.VERSION.SDK_INT >= 30) {
+            GroupDivider()
+            ActionRow(
+                "Conceder acceso directo a archivos (.zip, .txt, carpetas)",
+                {
+                    runCatching {
+                        val i = Intent(AndroidSettings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:${context.packageName}"))
+                        context.startActivity(i)
+                    }.onFailure {
+                        context.startActivity(Intent(AndroidSettings.ACTION_MANAGE_ALL_FILES_ACCESS_SETTINGS))
+                    }
+                },
+                "Recomendado para leer /sdcard y Descargas sin abrir el selector externo",
+            )
+        }
+    }
 }
