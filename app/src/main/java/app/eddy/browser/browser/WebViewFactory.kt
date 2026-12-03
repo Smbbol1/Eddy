@@ -217,6 +217,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         tab.shieldShown = s.adBlock || s.trackerProtection
         tab.siteBlockingOff = !blockingAllowed
         applyCosmetic(view, tab.blockingActive)
+        applyAiKeepAlive(view, url)
         // Offline: prefer whatever the HTTP cache has instead of failing outright.
         view.settings.cacheMode = when {
             tab.incognito -> WebSettings.LOAD_NO_CACHE
@@ -227,6 +228,19 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
 
     /** Request blocking removes the ad but leaves its empty slot behind; this hides the slot too. */
     @SuppressLint("RequiresFeature")
+    private fun applyAiKeepAlive(view: EddyWebView, url: String) {
+        val h = UrlUtils.host(url).lowercase()
+        val isAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
+        view.keepVisibleInBg = isAi
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        if (isAi && view.aiKeepAliveScript == null) {
+            view.aiKeepAliveScript = WebViewCompat.addDocumentStartJavaScript(view, AI_KEEPALIVE_SCRIPT, setOf("*"))
+        } else if (!isAi && view.aiKeepAliveScript != null) {
+            view.aiKeepAliveScript?.remove()
+            view.aiKeepAliveScript = null
+        }
+    }
+
     private fun applyCosmetic(view: EddyWebView, active: Boolean) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         if (active && view.cosmeticScript == null) {
@@ -413,6 +427,26 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
             "addEventListener('message',function(e){var r=e.data&&e.data.eddySpeed;if(typeof r!='number')return;" +
                 "document.querySelectorAll('video,audio').forEach(function(m){m.playbackRate=r});" +
                 "for(var i=0;i<frames.length;i++)frames[i].postMessage({eddySpeed:r},'*')})"
+        private val AI_DOMAINS = setOf(
+            "://google.com", "://google.com", "://google.com",
+            "chatgpt.com", "openai.com",
+            "claude.ai", "anthropic.com", "deepseek.com", "grok.com", "x.com",
+            "://microsoft.com", "m365.cloud.microsoft", "perplexity.ai",
+            "qwen.ai", "chat.qwen.ai", "chat.mistral.ai", "mistral.ai",
+            "kimi.com", "moonshot.cn", "chatglm.cn", "z.ai", "meta.ai",
+            "poe.com", "huggingface.co", "duck.ai", "duckduckgo.com",
+            "you.com", "pi.ai", "character.ai",
+        )
+        private const val AI_KEEPALIVE_SCRIPT =
+            "(function(){try{" +
+                "Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false}});" +
+                "Object.defineProperty(document,'webkitHidden',{configurable:true,get:function(){return false}});" +
+                "Object.defineProperty(document,'visibilityState',{configurable:true,get:function(){return 'visible'}});" +
+                "Object.defineProperty(document,'webkitVisibilityState',{configurable:true,get:function(){return 'visible'}});" +
+                "var stop=function(e){e.stopImmediatePropagation();};" +
+                "['visibilitychange','webkitvisibilitychange','pagehide','freeze'].forEach(function(ev){" +
+                "window.addEventListener(ev,stop,true);document.addEventListener(ev,stop,true);});" +
+                "}catch(e){}})()"
         private const val DNT_SCRIPT =
             "try{Object.defineProperty(navigator,'doNotTrack',{get:function(){return '1'}});" +
                 "Object.defineProperty(navigator,'globalPrivacyControl',{get:function(){return true}})}catch(e){}"

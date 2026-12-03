@@ -23,6 +23,8 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
     var cosmeticScript: ScriptHandler? = null
     var youtubeScript: ScriptHandler? = null
     var youtubeBgScript: ScriptHandler? = null
+    var aiKeepAliveScript: ScriptHandler? = null
+    var keepVisibleInBg = false
     var incognito = false
     /** Uptime of the last tap or key press, the native side of "user activation" for bridges a page could call directly. */
     var lastInteraction = 0L
@@ -45,7 +47,7 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
     // Leaving the app or turning the screen off hides the window, and sites like YouTube pause on the
     // resulting visibilitychange. While media plays, keep the page believing it is still on screen.
     override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(if (MediaService.isPlaying(context)) VISIBLE else visibility)
+        super.onWindowVisibilityChanged(if (MediaService.isPlaying(context) || keepVisibleInBg) VISIBLE else visibility)
     }
 
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {

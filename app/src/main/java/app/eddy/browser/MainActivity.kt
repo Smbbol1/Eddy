@@ -220,7 +220,8 @@ class MainActivity : ComponentActivity() {
         vm.onStop()
         // pauseTimers is process-wide: reopening on a home or dormant tab cannot resume it.
         // Pause only this view, and keep background playback running.
-        if (!MediaService.isPlaying(this)) vm.tabs.selected?.webView?.onPause()
+        val activeView = vm.tabs.selected?.webView
+        if (!MediaService.isPlaying(this) && activeView?.keepVisibleInBg != true) activeView?.onPause()
         if (!isChangingConfigurations) AppIcon.applyPending(this)
     }
 

@@ -96,6 +96,8 @@ class TabManager(
         return AI_CHAT_HOSTS.any { domain -> h == domain || h.endsWith(".$domain") }
     }
 
+    fun hasProtectedAiTab(): Boolean = tabs.any { !it.isHome && it.webView != null && isProtectedAiTab(it) }
+
     fun select(tab: BrowserTab) {
         val previous = selected
         if (previous != null && previous !== tab) {
@@ -154,6 +156,9 @@ class TabManager(
         tab.title = ""
         tab.isLoading = true
         val view = tab.webView ?: createView(tab, null, loadUrl = false).also { tab.webView = it }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && isProtectedAiTab(tab)) {
+            runCatching { view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
+        }
         tab.leftHome = fromHome
         factory().load(tab, view, url)
         requestPersist()
@@ -465,6 +470,7 @@ class TabManager(
             "m365.cloud.microsoft",
             "perplexity.ai",
             "qwen.ai",
+            "chat.qwen.ai",
             "chat.mistral.ai",
             "mistral.ai",
             "kimi.com",
@@ -476,6 +482,9 @@ class TabManager(
             "huggingface.co",
             "duck.ai",
             "duckduckgo.com",
+            "you.com",
+            "pi.ai",
+            "character.ai",
         )
     }
 }
