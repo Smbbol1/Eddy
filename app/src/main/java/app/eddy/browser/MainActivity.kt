@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
     // Started while still in the foreground: Android refuses a foreground-service start once the app is backgrounded.
     override fun onPause() {
         super.onPause()
-        if (!pipClosedPending && MediaService.isPlaying(this)) MediaService.start(this)
+        if (!pipClosedPending && MediaService.isPlaying(this)) MediaService.start(this) else if (!pipClosedPending && vm.tabs.hasProtectedAiTab()) MediaService.startForAiKeepAlive(this)
     }
 
     override fun onDestroy() {

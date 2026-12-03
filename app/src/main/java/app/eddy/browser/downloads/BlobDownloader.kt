@@ -139,7 +139,7 @@ class BlobDownloader(
     };
   }
   function send(o) { o.id = id; bridge.postMessage(JSON.stringify(o)); }
-  fetch(url).then(function (r) { return r.blob(); }).then(function (blob) {
+  var cached = window.__eddyBlobs && window.__eddyBlobs[url]; if (cached) delete window.__eddyBlobs[url]; (cached ? Promise.resolve(cached) : fetch(url).then(function (r) { return r.blob(); })).then(function (blob) {
     var CHUNK = $CHUNK, offset = 0;
     function next() {
       if (offset >= blob.size) { send({ t: 'end', mime: blob.type, name: window.__eddyDownloadName || '' }); window.__eddyDownloadName = ''; return; }

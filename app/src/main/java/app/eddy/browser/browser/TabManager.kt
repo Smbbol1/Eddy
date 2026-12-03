@@ -456,7 +456,7 @@ class TabManager(
         const val MAX_LIVE = 4
         const val MAX_CLOSED = 10
         val AI_CHAT_HOSTS = setOf(
-            "://google.com",
+            "google.com",
             "://google.com",
             "://google.com",
             "chatgpt.com",

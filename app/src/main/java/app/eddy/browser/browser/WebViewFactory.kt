@@ -166,6 +166,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         WebViewCompat.addDocumentStartJavaScript(view, ClipboardBridge.SOURCE, setOf("*"))
         // Playback speed reaches players inside iframes, which the main frame's script cannot touch across origins.
         WebViewCompat.addDocumentStartJavaScript(view, SPEED_SCRIPT, setOf("*"))
+        WebViewCompat.addDocumentStartJavaScript(view, BLOB_HOOK_SCRIPT, setOf("*"))
     }
 
     /** Settings that do not depend on the current site; also re-run when the user changes a preference. */
@@ -232,6 +233,12 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         val h = UrlUtils.host(url).lowercase()
         val isAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
         view.keepVisibleInBg = isAi
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            runCatching {
+                if (isAi) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                else view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true)
+            }
+        }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         if (isAi && view.aiKeepAliveScript == null) {
             view.aiKeepAliveScript = WebViewCompat.addDocumentStartJavaScript(view, AI_KEEPALIVE_SCRIPT, setOf("*"))
@@ -423,12 +430,20 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "var b=document.querySelector('.ytp-skip-ad-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button');if(b)b.click()}" +
                 "else if(s){s.v.muted=s.m;s.v.playbackRate=s.r;s=null}},300)})()"
         /** Sets this frame's media to the posted speed and passes the message on to its own child frames. */
+        private const val BLOB_HOOK_SCRIPT =
+            "(function(){try{" +
+                "var map=window.__eddyBlobs=window.__eddyBlobs||Object.create(null);" +
+                "var origCreate=URL.createObjectURL.bind(URL);" +
+                "var origRevoke=URL.revokeObjectURL.bind(URL);" +
+                "URL.createObjectURL=function(obj){var u=origCreate(obj);if(obj instanceof Blob)map[u]=obj;return u;};" +
+                "URL.revokeObjectURL=function(u){setTimeout(function(){delete map[u];origRevoke(u);},15000);};" +
+                "}catch(e){}})()"
         private const val SPEED_SCRIPT =
             "addEventListener('message',function(e){var r=e.data&&e.data.eddySpeed;if(typeof r!='number')return;" +
                 "document.querySelectorAll('video,audio').forEach(function(m){m.playbackRate=r});" +
                 "for(var i=0;i<frames.length;i++)frames[i].postMessage({eddySpeed:r},'*')})"
         private val AI_DOMAINS = setOf(
-            "://google.com", "://google.com", "://google.com",
+            "google.com", "://google.com", "://google.com", "://google.com",
             "chatgpt.com", "openai.com",
             "claude.ai", "anthropic.com", "deepseek.com", "grok.com", "x.com",
             "://microsoft.com", "m365.cloud.microsoft", "perplexity.ai",

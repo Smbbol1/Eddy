@@ -28,9 +28,11 @@ class MediaService : Service() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = scheduleStopIfIdle()
     }
 
+    private var aiKeepAliveMode = false
+
     private fun scheduleStopIfIdle() {
         handler.removeCallbacks(stopRunnable)
-        if (!isPlaying(this)) handler.postDelayed(stopRunnable, IDLE_STOP_MS)
+        if (!isPlaying(this)) handler.postDelayed(stopRunnable, if (aiKeepAliveMode) AI_KEEPALIVE_MS else IDLE_STOP_MS)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -54,8 +56,16 @@ class MediaService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_STOP -> {
-                mediaPlayer.stopAndRelease()
+                aiKeepAliveMode = false
+                if (mediaPlayer.isActive) mediaPlayer.stopAndRelease()
                 pauseAll?.invoke(); stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_AI_KEEPALIVE -> {
+                aiKeepAliveMode = true
+                startForeground(NOTIFICATION_ID, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                audio.registerAudioPlaybackCallback(callback, handler)
+                scheduleStopIfIdle()
                 return START_NOT_STICKY
             }
         }
@@ -74,7 +84,7 @@ class MediaService : Service() {
     private fun build(): android.app.Notification {
         val active = mediaPlayer.isActive
         val playing = if (active) mediaPlayer.isPlaying else true
-        val contentTitle = if (active && mediaPlayer.title.isNotBlank()) mediaPlayer.title else getString(R.string.media_playing)
+        val contentTitle = when { active && mediaPlayer.title.isNotBlank() -> mediaPlayer.title; aiKeepAliveMode && !isPlaying(this) -> "Chat de IA activo en segundo plano"; else -> getString(R.string.media_playing) }
         val toggleIcon = if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val toggleLabel = if (playing) getString(R.string.media_pause) else "Reproducir"
         val toggleAction = if (active) ACTION_TOGGLE else ACTION_PAUSE
@@ -96,7 +106,7 @@ class MediaService : Service() {
             )
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
-        if (active) {
+        if (active || aiKeepAliveMode) {
             builder.addAction(
                 android.R.drawable.ic_menu_close_clear_cancel, "Cerrar",
                 PendingIntent.getService(this, 2, Intent(this, MediaService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE),
@@ -111,7 +121,9 @@ class MediaService : Service() {
         private const val ACTION_TOGGLE = "app.eddy.browser.TOGGLE_MEDIA"
         private const val ACTION_PAUSE = "app.eddy.browser.PAUSE_MEDIA"
         private const val ACTION_STOP = "app.eddy.browser.STOP_MEDIA"
+        private const val ACTION_AI_KEEPALIVE = "app.eddy.browser.AI_KEEPALIVE"
         private const val IDLE_STOP_MS = 15_000L
+        private const val AI_KEEPALIVE_MS = 1_800_000L
 
         @Volatile var pauseAll: (() -> Unit)? = null
 
@@ -129,6 +141,8 @@ class MediaService : Service() {
         }
 
         fun start(context: Context) = ContextCompat.startForegroundService(context, Intent(context, MediaService::class.java))
+
+        fun startForAiKeepAlive(context: Context) = ContextCompat.startForegroundService(context, Intent(context, MediaService::class.java).setAction(ACTION_AI_KEEPALIVE))
 
         fun stop(context: Context) = context.stopService(Intent(context, MediaService::class.java))
     }

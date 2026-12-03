@@ -50,6 +50,10 @@ class EddyWebView(private val ctx: MutableContextWrapper) : WebView(ctx) {
         super.onWindowVisibilityChanged(if (MediaService.isPlaying(context) || keepVisibleInBg) VISIBLE else visibility)
     }
 
+    override fun onVisibilityChanged(changedView: android.view.View, visibility: Int) {
+        super.onVisibilityChanged(changedView, if (MediaService.isPlaying(context) || keepVisibleInBg) VISIBLE else visibility)
+    }
+
     override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
         super.onScrollChanged(l, t, oldl, oldt)
         onScrolled?.invoke(t - oldt, t)
