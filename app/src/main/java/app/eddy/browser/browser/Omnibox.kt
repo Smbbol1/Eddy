@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NorthWest
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
@@ -191,7 +192,19 @@ fun BrowserBar(
                     }
                     val canBack = tab != null && (tab.canGoBack || !tab.isHome)
                     val canForward = tab?.canGoForward == true
+                    val canReload = tab != null && !home
                     val media3On = settings.media3BackgroundPlayer
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canReload, onClick = onStop),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            str(R.string.reload),
+                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (canReload) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
+                    }
                     Box(
                         Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onToggleMedia3),
                         contentAlignment = Alignment.Center,

@@ -247,7 +247,9 @@ class EddyWebViewClient(
                 return blocked(request)
             }
         }
-        if (host.settings.media3BackgroundPlayer && !tab.incognito) {
+        if (host.settings.media3BackgroundPlayer && !tab.incognito && reqHost != null &&
+            NON_MEDIA_HOSTS.none { d -> reqHost == d || reqHost.endsWith(".$d") }
+        ) {
             val cleanPath = reqUrl.substringBefore('?').substringBefore('#').lowercase()
             val isStream = MEDIA_SUFFIXES.any { cleanPath.endsWith(it) }
             val isSegment = cleanPath.endsWith(".ts") || cleanPath.endsWith(".m4s")
@@ -315,6 +317,11 @@ class EddyWebViewClient(
 
     private companion object {
         const val ERROR_SCHEME = "chrome-error://"
+        val NON_MEDIA_HOSTS = setOf(
+            "google.com", "gstatic.com", "googleapis.com", "googleusercontent.com",
+            "chatgpt.com", "openai.com", "claude.ai", "anthropic.com",
+            "deepseek.com", "perplexity.ai", "duckduckgo.com", "github.com",
+        )
         val MEDIA_SUFFIXES = listOf(".mp4", ".m3u8", ".mp3", ".webm")
         val IMAGE_SUFFIXES = listOf(".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".ico", ".bmp")
         /** 1x1 fully transparent GIF. */

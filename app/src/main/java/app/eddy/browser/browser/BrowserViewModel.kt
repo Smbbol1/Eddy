@@ -554,6 +554,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             }
             val local = suggestionSource.local(text)
             val private = tabs.selected?.incognito == true
+            local.firstOrNull { UrlUtils.isWebUrl(it.text) }?.let { factory.preconnect(it.text, private) }
             val remote = if (settings.searchSuggestions && !private && !UrlUtils.isUrl(text)) suggestionSource.remote(text) else emptyList()
             suggestions.value = local + remote
         }
