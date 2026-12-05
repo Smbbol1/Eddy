@@ -161,7 +161,7 @@ fun BrowserBar(
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             } else if (settings.row2HeightDp >= 5f) {
-                val iconGap = settings.toolbarIconSpacingDp.coerceIn(0f, 20f).dp
+                val iconGap = settings.toolbarIconSpacingDp.coerceIn(0f, 100f).dp
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = (4f * scale2).dp),
                     verticalAlignment = Alignment.CenterVertically,

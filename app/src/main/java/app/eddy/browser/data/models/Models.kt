@@ -95,7 +95,7 @@ data class Settings(
     /** 0 follows the screen width. */
     val homeColumns: Int = 0,
     val hapticsEnabled: Boolean = true,
-    val searchEngineId: String = "duckduckgo",
+    val searchEngineId: String = "google",
     val customEngines: List<SearchEngine> = emptyList(),
     val searxngInstance: String = "https://searx.be",
     val searchSuggestions: Boolean = true,

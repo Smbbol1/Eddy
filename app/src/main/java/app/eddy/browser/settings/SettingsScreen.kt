@@ -475,8 +475,8 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
             "Separación entre iconos de barra",
             "${s.toolbarIconSpacingDp.toInt()} dp",
             s.toolbarIconSpacingDp,
-            0f..20f,
-            steps = 19,
+            0f..100f,
+            steps = 99,
             onChange = { v -> vm.launchSettings { it.copy(toolbarIconSpacingDp = v) } },
         )
         Surface(
@@ -491,7 +491,7 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(s.toolbarIconSpacingDp.coerceIn(0f, 20f).dp),
+                horizontalArrangement = Arrangement.spacedBy(s.toolbarIconSpacingDp.coerceIn(0f, 100f).dp),
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
