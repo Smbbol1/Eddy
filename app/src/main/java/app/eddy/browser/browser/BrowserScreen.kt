@@ -508,7 +508,7 @@ private fun contentPaddingFor(atTop: Boolean): PaddingValues =
 @Composable
 private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier) {
     val home = tab?.isHome != false
-    val expanded = vm.chromeVisible || home
+    val expanded = settings.showRow2 || vm.chromeVisible || home
     if (!settings.showRow1 && !settings.showRow2) return
     if (hidden || (vm.fullscreen && !expanded)) return
     Column(
