@@ -114,7 +114,7 @@ object SmartClipboardHelper {
             return
         }
         val b64 = Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-        val js = '''
+        val js = """
             (function() {
                 const bin = atob('$b64');
                 const bytes = new Uint8Array(bin.length);
@@ -141,7 +141,7 @@ object SmartClipboardHelper {
                     document.execCommand('insertText', false, txt);
                 }
             })();
-        '''.trimIndent()
+        """.trimIndent()
         web.evaluateJavascript(js, null)
         Toast.makeText(context, "Pegado", Toast.LENGTH_SHORT).show()
     }
