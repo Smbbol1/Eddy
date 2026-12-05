@@ -415,12 +415,13 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
             if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
             Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier)) {
-                // Keep inactive tabs with a live WebView attached to the window (filtered to AI/media tabs when batteryOptimization is active).
+                // Keep inactive tabs with a live WebView attached to the window (filtered to active AI/media tabs when batteryOptimization is active).
                 vm.tabs.tabs.forEach { bgTab ->
                     val h = app.eddy.browser.util.UrlUtils.host(bgTab.url).lowercase()
                     val isYoutube = h.endsWith("youtube.com") || h.endsWith("youtu.be")
+                    val isActiveAi = vm.tabs.isProtectedAiTab(bgTab) && bgTab.isLoading
                     val isKeepTab = !settings.batteryOptimization || bgTab.keepAliveForMedia ||
-                        isYoutube || vm.tabs.isProtectedAiTab(bgTab)
+                        isYoutube || isActiveAi
                     if (bgTab.id != tab?.id && !bgTab.isHome && bgTab.webView != null && isKeepTab) {
                         androidx.compose.runtime.key("bg_${bgTab.id}") {
                             Box(if (isYoutube) Modifier.fillMaxSize().alpha(0f) else Modifier.size(1.dp).alpha(0f)) {

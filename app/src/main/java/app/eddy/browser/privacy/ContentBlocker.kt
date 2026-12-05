@@ -1,6 +1,7 @@
 package app.eddy.browser.privacy
 
 import android.content.Context
+import android.util.LruCache
 import app.eddy.browser.data.models.FilterList
 import app.eddy.browser.util.UrlUtils
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,7 @@ class ContentBlocker(private val context: Context, private val scope: CoroutineS
 
     @Volatile private var rules = Rules(emptySet(), emptySet())
     @Volatile private var lastLoadedSignature: String? = null
+    private val decisionCache = LruCache<String, Boolean>(2048)
     private val firstLoad = CountDownLatch(1)
     private val mutex = Mutex()
     private val cacheDir = File(context.filesDir, "filters").apply { mkdirs() }
@@ -68,13 +70,20 @@ class ContentBlocker(private val context: Context, private val scope: CoroutineS
     fun isRequestBlocked(url: String, host: String, pageHost: String, ads: Boolean, trackers: Boolean): Boolean {
         if (!ads && !trackers) return false
         awaitFirstLoad()
+        val cleanUrl = url.substringBefore('?')
+        val cacheKey = "$ads|$trackers|$pageHost|$cleanUrl"
+        decisionCache.get(cacheKey)?.let { return it }
         val current = rules
         val thirdParty = isThirdParty(host, pageHost)
         val adDecision = if (ads) current.adUrls.decision(url, host, pageHost, thirdParty) else null
         val trackerDecision = if (trackers) current.trackerUrls.decision(url, host, pageHost, thirdParty) else null
-        if (adDecision == false || trackerDecision == false) return false
-        return adDecision == true || trackerDecision == true ||
-            (thirdParty && isBlocked(host, ads, trackers))
+        val blocked = when {
+            adDecision == false || trackerDecision == false -> false
+            adDecision == true || trackerDecision == true -> true
+            else -> thirdParty && isBlocked(host, ads, trackers)
+        }
+        decisionCache.put(cacheKey, blocked)
+        return blocked
     }
 
     /**
@@ -125,6 +134,7 @@ class ContentBlocker(private val context: Context, private val scope: CoroutineS
             }
         }
         rules = Rules(ads, trackers, NetworkRules(adUrls), NetworkRules(trackerUrls))
+        decisionCache.evictAll()
         _ruleCount.value = ads.size + trackers.size
     }
 

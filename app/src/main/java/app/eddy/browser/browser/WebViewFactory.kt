@@ -235,8 +235,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         view.keepVisibleInBg = isAi
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             runCatching {
-                if (isAi) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
-                else view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true)
+                view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
             }
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -308,6 +307,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         tab.pageHost = UrlUtils.host(url)
         prepare(tab, view, url)
         val clean = stripTracking(tab, url)
+        preconnect(clean, tab.incognito)
         view.settings.allowFileAccess = clean.startsWith("file:", ignoreCase = true)
         val headers = if (host.settings.doNotTrack && UrlUtils.isWebUrl(clean)) mapOf("DNT" to "1", "Sec-GPC" to "1") else emptyMap()
         view.loadUrl(clean, headers)
@@ -443,10 +443,10 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "document.querySelectorAll('video,audio').forEach(function(m){m.playbackRate=r});" +
                 "for(var i=0;i<frames.length;i++)frames[i].postMessage({eddySpeed:r},'*')})"
         private val AI_DOMAINS = setOf(
-            "google.com", "://google.com", "://google.com", "://google.com",
+            "google.com", "https://google.com", "https://google.com",
             "chatgpt.com", "openai.com",
             "claude.ai", "anthropic.com", "deepseek.com", "grok.com", "x.com",
-            "://microsoft.com", "m365.cloud.microsoft", "perplexity.ai",
+            "https://microsoft.com", "microsoft.com", "m365.cloud.microsoft", "perplexity.ai",
             "qwen.ai", "chat.qwen.ai", "chat.mistral.ai", "mistral.ai",
             "kimi.com", "moonshot.cn", "chatglm.cn", "z.ai", "meta.ai",
             "poe.com", "huggingface.co", "duck.ai", "duckduckgo.com",

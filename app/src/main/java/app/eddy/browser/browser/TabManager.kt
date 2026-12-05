@@ -104,12 +104,15 @@ class TabManager(
             thumbnails.capture(previous)
             if (!isYoutubeBgTab(previous) && !isProtectedAiTab(previous)) {
                 previous.webView?.onPause()
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    runCatching { previous.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true) }
+                }
             }
         }
         selectedId = tab.id
         tab.lastActive = System.currentTimeMillis()
         tab.webView?.onResume()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && isProtectedAiTab(tab)) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             runCatching { tab.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
         }
         if (tab.webView == null && !tab.isHome) scope.launch { ensureWebView(tab) }
@@ -457,8 +460,8 @@ class TabManager(
         const val MAX_CLOSED = 10
         val AI_CHAT_HOSTS = setOf(
             "google.com",
-            "://google.com",
-            "://google.com",
+            "https://google.com",
+            "https://google.com",
             "chatgpt.com",
             "openai.com",
             "claude.ai",
@@ -466,7 +469,8 @@ class TabManager(
             "deepseek.com",
             "grok.com",
             "x.com",
-            "://microsoft.com",
+            "https://microsoft.com",
+            "microsoft.com",
             "m365.cloud.microsoft",
             "perplexity.ai",
             "qwen.ai",
