@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import android.widget.Toast
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -92,5 +93,56 @@ object SmartClipboardHelper {
             })();
         """.trimIndent()
         web.evaluateJavascript(js, null)
+    }
+
+    fun pasteDirectToPage(context: Context, tab: BrowserTab?, txtThreshold: Int) {
+        val web = tab?.webView
+        if (web == null || tab.isHome) {
+            Toast.makeText(context, "Abre una página para pegar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val att = readClipboardAttachment(context, txtThreshold)
+        if (att != null) {
+            sendAttachmentToWeb(tab, att, "")
+            Toast.makeText(context, "Adjunto pegado en la página", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val text = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(context, "Portapapeles vacío", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val b64 = Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val js = '''
+            (function() {
+                const bin = atob('$b64');
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const txt = new TextDecoder('utf-8').decode(bytes);
+                let el = document.activeElement;
+                const isEditable = el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
+                if (!isEditable) {
+                    el = document.querySelector('textarea:not([disabled]), [contenteditable="true"], input[type="text"]:not([disabled]), input[type="search"]:not([disabled])');
+                }
+                if (!el) return;
+                el.focus();
+                if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+                    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+                    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+                    const start = el.selectionStart ?? el.value.length;
+                    const end = el.selectionEnd ?? el.value.length;
+                    const next = el.value.slice(0, start) + txt + el.value.slice(end);
+                    if (setter) setter.call(el, next); else el.value = next;
+                    el.selectionStart = el.selectionEnd = start + txt.length;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                } else {
+                    document.execCommand('insertText', false, txt);
+                }
+            })();
+        '''.trimIndent()
+        web.evaluateJavascript(js, null)
+        Toast.makeText(context, "Pegado", Toast.LENGTH_SHORT).show()
     }
 }

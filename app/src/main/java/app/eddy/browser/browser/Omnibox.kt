@@ -132,6 +132,7 @@ fun BrowserBar(
     val scale2 = (settings.row2HeightDp.coerceIn(2f, 28f) / 28f).coerceIn(0.05f, 1f)
     val height by animateDpAsState(if (compact) Dimens.omniboxHeightCompact else customRow2Height, spatialSpring(), label = "barHeight")
     val progress by animateFloatAsState(if (tab?.isLoading == true) tab.progress / 100f else 0f, effectSpring(), label = "progress")
+    val context = LocalContext.current
     val loadingColor = MaterialTheme.colorScheme.primary
     val home = tab == null || tab.isHome
     val label = when {
@@ -253,6 +254,19 @@ fun BrowserBar(
                         Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onNewTab), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.Add, str(R.string.new_tab), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
                         }
+                    }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
+                            SmartClipboardHelper.pasteDirectToPage(context, tab, settings.pasteTxtThreshold)
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.ContentPaste,
+                            "Pegar directamente",
+                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
                     }
                     TabCountButton(tabCount, tab?.incognito == true, scale2, onTabs)
                     Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
