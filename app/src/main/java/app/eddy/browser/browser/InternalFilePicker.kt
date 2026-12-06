@@ -20,6 +20,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -216,10 +218,10 @@ private fun InternalFilePickerContent(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = tabIndex == 0, onClick = { tabIndex = 0 }, label = { Text("Fotos / Capturas") }, leadingIcon = { Icon(Icons.Rounded.Image, null, Modifier.size(16.dp)) })
-            FilterChip(selected = tabIndex == 1, onClick = { tabIndex = 1; currentDir = downloadsDir }, label = { Text("Descargas") }, leadingIcon = { Icon(Icons.Rounded.FolderOpen, null, Modifier.size(16.dp)) })
-            FilterChip(selected = tabIndex == 2, onClick = { tabIndex = 2; currentDir = rootDir }, label = { Text("Carpetas") }, leadingIcon = { Icon(Icons.Rounded.Folder, null, Modifier.size(16.dp)) })
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = tabIndex == 0, onClick = { tabIndex = 0 }, label = { Text("Fotos / Capturas", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Rounded.Image, null, Modifier.size(16.dp)) })
+            FilterChip(selected = tabIndex == 1, onClick = { tabIndex = 1; currentDir = downloadsDir }, label = { Text("Descargas", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Rounded.FolderOpen, null, Modifier.size(16.dp)) })
+            FilterChip(selected = tabIndex == 2, onClick = { tabIndex = 2; currentDir = rootDir }, label = { Text("Carpetas", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Rounded.Folder, null, Modifier.size(16.dp)) })
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tabIndex == 0) {
