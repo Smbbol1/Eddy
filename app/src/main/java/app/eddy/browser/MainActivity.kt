@@ -428,9 +428,13 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
         }
-        val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
-        else Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
-            .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
+        val preferSystemDoc = !params.isCaptureEnabled && (accepts.isBlank() || "*/*" in accepts || ("image" !in accepts && "video" !in accepts))
+        val intent = when {
+            params.isCaptureEnabled && hasCameraIntent -> extra.first()
+            preferSystemDoc -> openDoc
+            else -> Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
+                .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
+        }
         try {
             fileLauncher.launch(intent)
         } catch (_: ActivityNotFoundException) {

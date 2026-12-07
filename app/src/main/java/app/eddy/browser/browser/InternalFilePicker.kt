@@ -194,13 +194,34 @@ private fun InternalFilePickerContent(
     val files by produceState<List<QuickFile>>(emptyList(), currentDir, tabIndex) { value = if (tabIndex == 0) emptyList() else loadDirectoryItems(context, currentDir) }
     val hasAllFiles = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
 
+    fun stageReadableUri(uri: Uri): Uri? {
+        if (uri.scheme == "file") {
+            val f = File(uri.path ?: return null)
+            if (!f.exists() || !f.canRead()) return null
+            val uploadDir = File(context.cacheDir, "upload").apply { mkdirs() }
+            uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
+            val dst = File(uploadDir, f.name)
+            runCatching { f.inputStream().use { input -> dst.outputStream().use { output -> input.copyTo(output) } } }.getOrElse { return null }
+            return runCatching { FileProvider.getUriForFile(context, context.packageName + ".files", dst) }.getOrNull()
+        }
+        val canOpen = runCatching { context.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
+        if (!canOpen) return null
+        return uri
+    }
+
     fun submitUris(uris: Array<Uri>) {
-        uris.forEach { u ->
+        val resolved = uris.mapNotNull { stageReadableUri(it) }
+        if (resolved.isEmpty()) {
+            onDismiss()
+            onFallbackExternal(request)
+            return
+        }
+        resolved.forEach { u ->
             runCatching {
                 context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }
-        request.callback.onReceiveValue(uris)
+        request.callback.onReceiveValue(resolved.toTypedArray())
         onDismiss()
     }
     fun toggleUri(uri: Uri) { if (uri in selectedUris) selectedUris.remove(uri) else selectedUris.add(uri) }
