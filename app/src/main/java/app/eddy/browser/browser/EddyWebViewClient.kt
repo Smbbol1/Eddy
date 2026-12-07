@@ -190,6 +190,10 @@ class EddyWebViewClient(
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         if (!request.isForMainFrame) return
+        val desc = error.description?.toString().orEmpty()
+        // Chromium reports ERR_ABORTED (-3) during normal SPA/Turbo transitions, redirects, or user stops;
+        // treating it as a fatal page failure hides valid pages like GitHub.
+        if (error.errorCode == -3 || desc.contains("ERR_ABORTED", ignoreCase = true)) return
         val url = request.url.toString()
         // Compare hosts, not whole URLs: WebView normalises the URL it reports (a trailing slash, for one).
         val upgradedFrom = tab.httpsUpgradedFrom?.takeIf { UrlUtils.isHttps(url) && UrlUtils.host(it) == UrlUtils.host(url) }
@@ -202,10 +206,11 @@ class EddyWebViewClient(
             error.errorCode == ERROR_FAILED_SSL_HANDSHAKE -> ErrorKind.SSL
             else -> ErrorKind.UNAVAILABLE
         }
+        val detail = if (desc.isNotBlank()) "$desc (${error.errorCode})" else "ERR_${error.errorCode}"
         tab.error?.sslHandler?.cancel()
         tab.error = PageError(
             kind, if (kind == ErrorKind.INSECURE) upgradedFrom!! else url,
-            error.description?.toString().orEmpty(),
+            detail,
         )
         tab.url = url
         tab.isLoading = false

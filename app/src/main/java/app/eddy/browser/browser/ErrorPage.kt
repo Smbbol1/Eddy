@@ -100,6 +100,9 @@ fun ErrorPage(
             Text(title, Modifier.entrance(1), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(message, Modifier.entrance(2), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Text(error.url, Modifier.entrance(2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, textAlign = TextAlign.Center, maxLines = 2)
+            if (error.kind == ErrorKind.UNAVAILABLE && error.detail.isNotBlank()) {
+                Text(error.detail, Modifier.entrance(2), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, textAlign = TextAlign.Center, maxLines = 2)
+            }
             if (isInsecure) {
                 Button(onClick = onRetry, Modifier.entrance(3)) { Text(str(R.string.try_again)) }
                 OutlinedButton(onClick = onBack, Modifier.entrance(3)) { Text(str(R.string.go_back)) }
