@@ -41,6 +41,7 @@ fun DesktopTabStrip(
     tabs: List<BrowserTab>,
     selectedId: String?,
     heightDp: Float,
+    tabWidthDp: Float = 165f,
     onSelectTab: (BrowserTab) -> Unit,
     onCloseTab: (BrowserTab) -> Unit,
     onNewTab: () -> Unit,
@@ -58,6 +59,7 @@ fun DesktopTabStrip(
     val favicons = LocalFavicons.current
     val activeIndex = tabs.indexOfFirst { it.id == selectedId }
     val clampedHeight = heightDp.coerceIn(2f, 28f)
+    val clampedTabWidth = tabWidthDp.coerceIn(2f, 165f)
     val scale = (clampedHeight / 28f).coerceIn(0.05f, 1f)
 
     LaunchedEffect(activeIndex) {
@@ -111,7 +113,7 @@ fun DesktopTabStrip(
                                 scaleX = if (isDragging) 1.05f else 1f
                                 scaleY = if (isDragging) 1.05f else 1f
                             }
-                            .widthIn(min = (90f * scale).coerceAtLeast(36f).dp, max = (165f * scale).coerceAtLeast(60f).dp)
+                            .width((clampedTabWidth * scale).coerceAtLeast(2f).dp)
                             .fillMaxHeight()
                             .clip(tabShape)
                             .background(bgColor)

@@ -55,7 +55,9 @@ import app.eddy.browser.ui.theme.Dimens
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
@@ -512,6 +514,64 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
                 Icon(Icons.Rounded.Tab, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
                 Icon(Icons.Rounded.MoreVert, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        GroupDivider()
+        SliderRow(
+            "Separador de pestañas",
+            "${s.tabWidthDp.toInt()} dp",
+            s.tabWidthDp,
+            2f..165f,
+            steps = 162,
+            onChange = { v -> vm.launchSettings { it.copy(tabWidthDp = v) } },
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val previewW = s.tabWidthDp.coerceIn(2f, 165f).dp
+                listOf("Pestaña 1", "Pestaña 2").forEachIndexed { idx, label ->
+                    val active = idx == 0
+                    val tabShape = RoundedCornerShape(6.dp)
+                    Row(
+                        modifier = Modifier
+                            .size(width = previewW, height = 26.dp)
+                            .clip(tabShape)
+                            .background(
+                                if (active) MaterialTheme.colorScheme.surfaceContainer
+                                else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                            )
+                            .then(
+                                if (active) Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), tabShape)
+                                else Modifier
+                            )
+                            .padding(horizontal = if (s.tabWidthDp >= 24f) 6.dp else 0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (s.tabWidthDp >= 24f) {
+                            Icon(Icons.Rounded.Language, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            if (s.tabWidthDp >= 44f) {
+                                Text(
+                                    label,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -523,6 +523,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     tabs = visibleTabs,
                     selectedId = tab?.id,
                     heightDp = settings.row1HeightDp,
+                    tabWidthDp = settings.tabWidthDp,
                     onSelectTab = vm::selectTab,
                     onCloseTab = vm::closeTab,
                     onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
