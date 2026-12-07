@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,7 +74,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,10 +109,7 @@ private suspend fun loadRecentPhotos(context: Context, limit: Int = 60): List<Qu
     val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME)
     runCatching {
         context.contentResolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            projection,
-            null,
-            null,
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null,
             MediaStore.Images.Media.DATE_ADDED + " DESC",
         )?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
@@ -142,6 +139,123 @@ private fun formatFileSize(bytes: Long): String = when {
     else -> String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f))
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun InternalFilePickerHost(
+    request: InternalFileRequest?,
+    onDismiss: () -> Unit,
+    onFallbackExternal: (InternalFileRequest) -> Unit,
+) {
+    if (request == null) return
+    if (request.useDrawer) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)).clickable { request.callback.onReceiveValue(null); onDismiss() })
+            Surface(
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.88f),
+                shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonalElevation = 4.dp,
+            ) { InternalFilePickerContent(request, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), onDismiss, onFallbackExternal) }
+        }
+    } else {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(onDismissRequest = { request.callback.onReceiveValue(null); onDismiss() }, sheetState = sheetState) {
+            InternalFilePickerContent(request, Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 640.dp).navigationBarsPadding(), onDismiss, onFallbackExternal)
+        }
+    }
+}
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class InternalFileRequest(
+    val callback: ValueCallback<Array<Uri>>,
+    val params: WebChromeClient.FileChooserParams,
+    val useDrawer: Boolean,
+)
+
+private data class QuickPhoto(val id: Long, val uri: Uri, val name: String)
+private data class QuickFile(val file: File, val uri: Uri, val name: String, val isDir: Boolean, val sizeBytes: Long, val modifiedMs: Long)
+
+private suspend fun loadRecentPhotos(context: Context, limit: Int = 60): List<QuickPhoto> = withContext(Dispatchers.IO) {
+    val result = mutableListOf<QuickPhoto>()
+    val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME)
+    runCatching {
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, null, null,
+            MediaStore.Images.Media.DATE_ADDED + " DESC",
+        )?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            val nameCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+            while (c.moveToNext() && result.size < limit) {
+                val id = c.getLong(idCol)
+                val name = c.getString(nameCol) ?: ("IMG_" + id + ".jpg")
+                result.add(QuickPhoto(id, ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), name))
+            }
+        }
+    }
+    result
+}
+
+private suspend fun loadDirectoryItems(context: Context, dir: File): List<QuickFile> = withContext(Dispatchers.IO) {
+    val files = dir.listFiles()?.filter { !it.name.startsWith(".") } ?: return@withContext emptyList()
+    val authority = context.packageName + ".files"
+    files.sortedWith(compareBy<File>({ !it.isDirectory }, { -it.lastModified() })).take(120).map { f ->
+        val uri = if (f.isDirectory) Uri.EMPTY else runCatching { FileProvider.getUriForFile(context, authority, f) }.getOrDefault(Uri.fromFile(f))
+        QuickFile(f, uri, f.name, f.isDirectory, if (f.isDirectory) 0L else f.length(), f.lastModified())
+    }
+}
+
+private fun formatFileSize(bytes: Long): String = when {
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
+    else -> String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,9 +273,7 @@ fun InternalFilePickerHost(
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 tonalElevation = 4.dp,
-            ) {
-                InternalFilePickerContent(request, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), onDismiss, onFallbackExternal)
-            }
+            ) { InternalFilePickerContent(request, Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), onDismiss, onFallbackExternal) }
         }
     } else {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -194,60 +306,53 @@ private fun InternalFilePickerContent(
     val files by produceState<List<QuickFile>>(emptyList(), currentDir, tabIndex) { value = if (tabIndex == 0) emptyList() else loadDirectoryItems(context, currentDir) }
     val hasAllFiles = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
 
-    fun stageReadableUri(uri: Uri, log: MutableList<String>): Uri? {
+    fun stageForWebView(uri: Uri, log: MutableList<String>): Uri? {
         val name = UploadAuditor.queryDisplayName(context, uri)
         val mime = context.contentResolver.getType(uri) ?: "desconocido"
-        log += "URI origen: $uri"
-        log += "Nombre: $name | MIME: $mime"
+        log += "URI origen: $uri | Nombre: $name | MIME: $mime"
         val uploadDir = File(context.cacheDir, "upload").apply { mkdirs() }
         uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
-        val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "upload.bin" }
+        val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "archivo.bin" }
         val dst = File(uploadDir, System.currentTimeMillis().toString() + "_" + safeName)
-        val copied = runCatching {
-            val input = if (uri.scheme == "file") {
+        val copyResult = runCatching {
+            val ins = if (uri.scheme == "file") {
                 val f = File(uri.path ?: error("ruta vacia"))
-                if (!f.exists() || !f.canRead()) error("sin permiso lectura POSIX (Scoped Storage)")
+                if (!f.exists() || !f.canRead()) error("sin permiso lectura POSIX")
                 f.inputStream()
             } else {
-                context.contentResolver.openInputStream(uri) ?: error("openInputStream devolvio null")
+                context.contentResolver.openInputStream(uri) ?: error("openInputStream null")
             }
-            input.use { ins -> dst.outputStream().use { outs -> ins.copyTo(outs) } }
+            ins.use { input -> dst.outputStream().use { output -> input.copyTo(output) } }
         }
-        if (copied.isFailure) {
-            log += "Fallo copia interna: ${copied.exceptionOrNull()?.message}"
+        if (copyResult.isFailure) {
+            log += "Fallo lectura directa: ${copyResult.exceptionOrNull()?.message}"
             return null
         }
-        log += "Copiado a cache OK: ${dst.name} (${dst.length()} bytes)"
-        return runCatching {
-            FileProvider.getUriForFile(context, context.packageName + ".files", dst)
-        }.onSuccess {
-            log += "FileProvider URI: $it"
-        }.onFailure {
-            log += "Error FileProvider: ${it.message}"
-        }.getOrNull()
+        log += "Copiado a cache: ${dst.name} (${dst.length()} bytes)"
+        return runCatching { FileProvider.getUriForFile(context, context.packageName + ".files", dst) }
+            .onSuccess { log += "FileProvider OK: $it" }
+            .onFailure { log += "ERROR FileProvider: ${it.message}" }
+            .getOrNull()
     }
 
     fun submitUris(uris: Array<Uri>) {
         val log = mutableListOf<String>()
         log += "Origen: InternalFilePicker | acceptTypes=${request.params.acceptTypes.toList()}"
-        val resolved = uris.mapNotNull { stageReadableUri(it, log) }
-        if (resolved.isEmpty()) {
-            log += "Accion: Redirigiendo automaticamente a selector del sistema..."
+        val staged = uris.mapNotNull { stageForWebView(it, log) }
+        if (staged.isEmpty()) {
+            log += "Redirigiendo a selector del sistema..."
             UploadAuditor.record(log, hasError = false)
             onDismiss()
             onFallbackExternal(request)
             return
         }
-        resolved.forEach { u ->
-            runCatching {
-                context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-        }
-        log += "Entregado a WebView: ${resolved.size} archivo(s)"
+        staged.forEach { u -> runCatching { context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        log += "Entregado a WebView: ${staged.size} archivo(s)"
         UploadAuditor.record(log, hasError = false)
-        request.callback.onReceiveValue(resolved.toTypedArray())
+        request.callback.onReceiveValue(staged.toTypedArray())
         onDismiss()
     }
+
     fun toggleUri(uri: Uri) { if (uri in selectedUris) selectedUris.remove(uri) else selectedUris.add(uri) }
 
     Column(modifier.padding(horizontal = 14.dp)) {
@@ -271,7 +376,6 @@ private fun InternalFilePickerContent(
                 }
             }
         }
-
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = tabIndex == 0, onClick = { tabIndex = 0 }, label = { Text("Fotos / Capturas", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Rounded.Image, null, Modifier.size(16.dp)) })
             FilterChip(selected = tabIndex == 1, onClick = { tabIndex = 1; currentDir = downloadsDir }, label = { Text("Descargas", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Rounded.FolderOpen, null, Modifier.size(16.dp)) })

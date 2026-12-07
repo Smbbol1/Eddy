@@ -50,21 +50,6 @@ object UploadAuditor {
         return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "archivo" } ?: "archivo"
     }
 
-    fun querySize(context: Context, uri: Uri): Long {
-        if (uri.scheme == "file") {
-            return runCatching { java.io.File(uri.path ?: "").length() }.getOrDefault(-1L)
-        }
-        runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
-                if (c.moveToFirst()) {
-                    val idx = c.getColumnIndex(OpenableColumns.SIZE)
-                    if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx)
-                }
-            }
-        }
-        return -1L
-    }
-
     fun record(lines: List<String>, hasError: Boolean) {
         val ts = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         lastReport = buildString {

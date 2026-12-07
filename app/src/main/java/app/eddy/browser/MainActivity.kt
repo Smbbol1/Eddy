@@ -133,50 +133,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val capture = cameraUri
-        val log = mutableListOf<String>()
-        log += "Origen: SystemPicker | resultCode=${result.resultCode} | items=${collected.size}"
-        val filtered = collected.distinct().filter { it == capture || isForeignContent(it) }
-        var hadError = result.resultCode == RESULT_OK && filtered.isEmpty()
-        if (hadError) log += "Alerta: resultCode=OK pero 0 URIs validas (collected=$collected)"
-        val staged = filtered.mapNotNull { uri ->
-            if (uri == capture) {
-                log += "Captura camara: $uri"
-                return@mapNotNull uri
-            }
-            val name = app.eddy.browser.browser.UploadAuditor.queryDisplayName(this, uri)
-            val mime = contentResolver.getType(uri) ?: "desconocido"
-            val size = app.eddy.browser.browser.UploadAuditor.querySize(this, uri)
-            log += "URI sistema: $uri"
-            log += "Nombre: $name | MIME: $mime | Size: $size"
-            val uploadDir = File(cacheDir, "upload").apply { mkdirs() }
-            uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
-            val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "upload.bin" }
-            val dst = File(uploadDir, System.currentTimeMillis().toString() + "_" + safeName)
-            val copied = runCatching {
-                val ins = contentResolver.openInputStream(uri) ?: error("openInputStream devolvio null")
-                ins.use { i -> dst.outputStream().use { o -> i.copyTo(o) } }
-            }
-            if (copied.isFailure) {
-                hadError = true
-                log += "ERROR copiando desde SystemPicker: ${copied.exceptionOrNull()?.message}"
-                uri
-            } else {
-                log += "Copiado a cache OK: ${dst.name} (${dst.length()} bytes)"
-                runCatching {
-                    FileProvider.getUriForFile(this, "$packageName.files", dst)
-                }.onSuccess {
-                    grantUriPermission(packageName, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    log += "FileProvider final: $it"
-                }.getOrElse {
-                    hadError = true
-                    log += "ERROR FileProvider: ${it.message}"
-                    uri
-                }
-            }
-        }
-        val uris = staged.toTypedArray().takeIf { it.isNotEmpty() }
-        log += "Callback final: ${uris?.size ?: 0} archivo(s) enviados a WebView"
-        app.eddy.browser.browser.UploadAuditor.record(log, hasError = hadError)
+        val uris = collected.distinct().filter { it == capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
         cameraUri = null
         callback.onReceiveValue(uris)
     }
@@ -471,13 +428,9 @@ class MainActivity : ComponentActivity() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             if (android.os.Build.VERSION.SDK_INT >= 33) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxPick)
         }
-        val preferSystemDoc = !params.isCaptureEnabled && (accepts.isBlank() || "*/*" in accepts || ("image" !in accepts && "video" !in accepts))
-        val intent = when {
-            params.isCaptureEnabled && hasCameraIntent -> extra.first()
-            preferSystemDoc -> openDoc
-            else -> Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
-                .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
-        }
+        val intent = if (params.isCaptureEnabled && hasCameraIntent) extra.first()
+        else Intent.createChooser(getContent, params.title ?: str(R.string.choose_file))
+            .putExtra(Intent.EXTRA_INITIAL_INTENTS, extra.toTypedArray())
         try {
             fileLauncher.launch(intent)
         } catch (_: ActivityNotFoundException) {
