@@ -160,8 +160,14 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         WebViewCompat.addWebMessageListener(view, BlobDownloader.NAME, setOf("*")) { _, message, sourceOrigin, isMainFrame, reply ->
             if (isMainFrame) message.data?.let { host.onBlobMessage(tab, sourceOrigin.toString(), it, reply) }
         }
-        WebViewCompat.addWebMessageListener(view, ClipboardBridge.NAME, setOf("*")) { _, _, sourceOrigin, isMainFrame, reply ->
-            if (isMainFrame) host.onClipboardRead(tab, sourceOrigin.toString(), reply)
+        WebViewCompat.addWebMessageListener(view, ClipboardBridge.NAME, setOf("*")) { _, message, sourceOrigin, isMainFrame, reply ->
+            if (!isMainFrame) return@addWebMessageListener
+            val data = message.data ?: return@addWebMessageListener
+            if (data.startsWith("write:")) {
+                host.onClipboardWrite(tab, data.removePrefix("write:"), reply)
+            } else {
+                host.onClipboardRead(tab, sourceOrigin.toString(), reply)
+            }
         }
         WebViewCompat.addDocumentStartJavaScript(view, ClipboardBridge.SOURCE, setOf("*"))
         // Playback speed reaches players inside iframes, which the main frame's script cannot touch across origins.

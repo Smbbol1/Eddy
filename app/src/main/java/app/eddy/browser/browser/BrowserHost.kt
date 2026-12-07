@@ -50,4 +50,6 @@ interface BrowserHost {
     fun onAutofillMessage(tab: BrowserTab, origin: String, data: String, reply: JavaScriptReplyProxy)
     /** The page called navigator.clipboard.readText(); answer through [reply] once the user decides. */
     fun onClipboardRead(tab: BrowserTab, origin: String, reply: JavaScriptReplyProxy)
+    /** The page called navigator.clipboard.writeText() or copy command; write [text] to Android clipboard. */
+    fun onClipboardWrite(tab: BrowserTab, text: String, reply: JavaScriptReplyProxy)
 }

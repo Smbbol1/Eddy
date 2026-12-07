@@ -1233,6 +1233,15 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         prompts.add(Prompt.Paste(UrlUtils.displayHost(origin), reply))
     }
 
+    override fun onClipboardWrite(tab: BrowserTab, text: String, reply: JavaScriptReplyProxy) {
+        if (tab.id != tabs.selectedId) {
+            return reply.postMessage("{" + "\"ok\"" + ":false}")
+        }
+        val cm = app.getSystemService(ClipboardManager::class.java)
+        cm?.setPrimaryClip(android.content.ClipData.newPlainText("Eddy", text))
+        reply.postMessage("{" + "\"ok\"" + ":true}")
+    }
+
     fun answerPaste(prompt: Prompt.Paste, allow: Boolean) {
         prompts.remove(prompt)
         val cm = app.getSystemService(ClipboardManager::class.java)

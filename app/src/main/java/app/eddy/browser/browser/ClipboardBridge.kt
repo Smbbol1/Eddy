@@ -27,6 +27,52 @@ object ClipboardBridge {
       bridge.postMessage('read');
     });
   };
+  var origWriteText = navigator.clipboard.writeText ? navigator.clipboard.writeText.bind(navigator.clipboard) : null;
+  navigator.clipboard.writeText = function (text) {
+    return new Promise(function (resolve, reject) {
+      var val = text == null ? '' : String(text);
+      waiting.push({ resolve: function () { resolve(); }, reject: reject });
+      bridge.postMessage('write:' + val);
+    }).catch(function (err) {
+      if (origWriteText) return origWriteText(text);
+      throw err;
+    });
+  };
+  if (navigator.clipboard.write) {
+    var origWrite = navigator.clipboard.write.bind(navigator.clipboard);
+    navigator.clipboard.write = function (items) {
+      if (Array.isArray(items) && items.length > 0 && items[0] && typeof items[0].getType === 'function') {
+        return items[0].getType('text/plain').then(function (blob) {
+          return blob.text();
+        }).then(function (txt) {
+          return navigator.clipboard.writeText(txt);
+        }).catch(function () {
+          return origWrite(items);
+        });
+      }
+      return origWrite(items);
+    };
+  }
+  var origExec = document.execCommand ? document.execCommand.bind(document) : null;
+  if (origExec) {
+    document.execCommand = function (cmd, ui, val) {
+      var res = origExec(cmd, ui, val);
+      if (String(cmd).toLowerCase() === 'copy') {
+        try {
+          var sel = window.getSelection ? String(window.getSelection()) : '';
+          var el = document.activeElement;
+          if (!sel && el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {
+            sel = el.value ? el.value.substring(el.selectionStart || 0, el.selectionEnd || el.value.length) : '';
+          }
+          if (sel) {
+            waiting.push({ resolve: function () {}, reject: function () {} });
+            bridge.postMessage('write:' + sel);
+          }
+        } catch (e) {}
+      }
+      return res;
+    };
+  }
 })();
 """.trimIndent()
 }
