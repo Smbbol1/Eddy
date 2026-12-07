@@ -311,6 +311,7 @@ fun BrowserRoot(vm: BrowserViewModel) {
                     onDismiss = { vm.internalFileRequest = null },
                     onFallbackExternal = { req -> vm.effects.trySend(UiEffect.ChooseFile(req.callback, req.params)) },
                 )
+                UploadAuditDialog()
                 if (vm.menuVisible) MenuSheet(vm, selected, vm.isBookmarked.collectAsStateWithLifecycle().value, settings.hiddenMenuItems, settings.menuOrder) { vm.menuVisible = false }
                 if (vm.siteInfoVisible && selected != null) SiteInfoSheet(vm, selected) { vm.siteInfoVisible = false }
                 if (vm.translateVisible) {

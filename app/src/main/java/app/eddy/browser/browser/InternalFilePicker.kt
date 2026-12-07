@@ -194,24 +194,46 @@ private fun InternalFilePickerContent(
     val files by produceState<List<QuickFile>>(emptyList(), currentDir, tabIndex) { value = if (tabIndex == 0) emptyList() else loadDirectoryItems(context, currentDir) }
     val hasAllFiles = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
 
-    fun stageReadableUri(uri: Uri): Uri? {
-        if (uri.scheme == "file") {
-            val f = File(uri.path ?: return null)
-            if (!f.exists() || !f.canRead()) return null
-            val uploadDir = File(context.cacheDir, "upload").apply { mkdirs() }
-            uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
-            val dst = File(uploadDir, f.name)
-            runCatching { f.inputStream().use { input -> dst.outputStream().use { output -> input.copyTo(output) } } }.getOrElse { return null }
-            return runCatching { FileProvider.getUriForFile(context, context.packageName + ".files", dst) }.getOrNull()
+    fun stageReadableUri(uri: Uri, log: MutableList<String>): Uri? {
+        val name = UploadAuditor.queryDisplayName(context, uri)
+        val mime = context.contentResolver.getType(uri) ?: "desconocido"
+        log += "URI origen: $uri"
+        log += "Nombre: $name | MIME: $mime"
+        val uploadDir = File(context.cacheDir, "upload").apply { mkdirs() }
+        uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
+        val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "upload.bin" }
+        val dst = File(uploadDir, System.currentTimeMillis().toString() + "_" + safeName)
+        val copied = runCatching {
+            val input = if (uri.scheme == "file") {
+                val f = File(uri.path ?: error("ruta vacia"))
+                if (!f.exists() || !f.canRead()) error("sin permiso lectura POSIX (Scoped Storage)")
+                f.inputStream()
+            } else {
+                context.contentResolver.openInputStream(uri) ?: error("openInputStream devolvio null")
+            }
+            input.use { ins -> dst.outputStream().use { outs -> ins.copyTo(outs) } }
         }
-        val canOpen = runCatching { context.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
-        if (!canOpen) return null
-        return uri
+        if (copied.isFailure) {
+            log += "Fallo copia interna: ${copied.exceptionOrNull()?.message}"
+            return null
+        }
+        log += "Copiado a cache OK: ${dst.name} (${dst.length()} bytes)"
+        return runCatching {
+            FileProvider.getUriForFile(context, context.packageName + ".files", dst)
+        }.onSuccess {
+            log += "FileProvider URI: $it"
+        }.onFailure {
+            log += "Error FileProvider: ${it.message}"
+        }.getOrNull()
     }
 
     fun submitUris(uris: Array<Uri>) {
-        val resolved = uris.mapNotNull { stageReadableUri(it) }
+        val log = mutableListOf<String>()
+        log += "Origen: InternalFilePicker | acceptTypes=${request.params.acceptTypes.toList()}"
+        val resolved = uris.mapNotNull { stageReadableUri(it, log) }
         if (resolved.isEmpty()) {
+            log += "Accion: Redirigiendo automaticamente a selector del sistema..."
+            UploadAuditor.record(log, hasError = false)
             onDismiss()
             onFallbackExternal(request)
             return
@@ -221,6 +243,8 @@ private fun InternalFilePickerContent(
                 context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }
+        log += "Entregado a WebView: ${resolved.size} archivo(s)"
+        UploadAuditor.record(log, hasError = false)
         request.callback.onReceiveValue(resolved.toTypedArray())
         onDismiss()
     }
@@ -230,6 +254,7 @@ private fun InternalFilePickerContent(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(if (request.useDrawer) "Panel de archivos" else "Adjuntar rápido", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { UploadAuditor.dialogVisible = true }) { Text("Auditor") }
                 TextButton(onClick = { onDismiss(); onFallbackExternal(request) }) { Text("Sistema") }
                 IconButton(onClick = { request.callback.onReceiveValue(null); onDismiss() }) { Icon(Icons.Rounded.Close, "Cerrar") }
             }
