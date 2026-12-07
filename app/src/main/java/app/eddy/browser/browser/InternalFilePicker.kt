@@ -194,7 +194,15 @@ private fun InternalFilePickerContent(
     val files by produceState<List<QuickFile>>(emptyList(), currentDir, tabIndex) { value = if (tabIndex == 0) emptyList() else loadDirectoryItems(context, currentDir) }
     val hasAllFiles = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
 
-    fun submitUris(uris: Array<Uri>) { request.callback.onReceiveValue(uris); onDismiss() }
+    fun submitUris(uris: Array<Uri>) {
+        uris.forEach { u ->
+            runCatching {
+                context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        request.callback.onReceiveValue(uris)
+        onDismiss()
+    }
     fun toggleUri(uri: Uri) { if (uri in selectedUris) selectedUris.remove(uri) else selectedUris.add(uri) }
 
     Column(modifier.padding(horizontal = 14.dp)) {

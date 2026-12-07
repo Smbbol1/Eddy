@@ -109,7 +109,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
             setSupportZoom(true)
             useWideViewPort = true
             allowFileAccess = false
-            allowContentAccess = false
+            allowContentAccess = true
             @Suppress("DEPRECATION") allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION") allowUniversalAccessFromFileURLs = false
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
