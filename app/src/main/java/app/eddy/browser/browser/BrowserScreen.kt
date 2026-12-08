@@ -528,6 +528,12 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     onSelectTab = vm::selectTab,
                     onCloseTab = vm::closeTab,
                     onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
+                    onToggleTabLock = { target ->
+                        vm.tabs.toggleTabRamLock(target)
+                        val lockedNow = vm.tabs.isProtectedAiTab(target)
+                        vm.snackbar(if (lockedNow) "Pestaña fijada en RAM" else "Pestaña libre (libera RAM)")
+                    },
+                    isTabLocked = { target -> vm.tabs.isProtectedAiTab(target) },
                     onMoveTab = vm.tabs::move,
                 )
             }

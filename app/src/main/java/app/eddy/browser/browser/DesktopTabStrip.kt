@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -45,6 +47,8 @@ fun DesktopTabStrip(
     onSelectTab: (BrowserTab) -> Unit,
     onCloseTab: (BrowserTab) -> Unit,
     onNewTab: () -> Unit,
+    onToggleTabLock: (BrowserTab) -> Unit = {},
+    isTabLocked: (BrowserTab) -> Boolean = { it.pinnedInRam },
     onMoveTab: (BrowserTab, BrowserTab) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -184,6 +188,7 @@ fun DesktopTabStrip(
                             )
                         }
                         Spacer(modifier = Modifier.width((4f * scale).dp))
+                        val locked = isTabLocked(tab)
                         Text(
                             text = tab.displayTitle("Nueva pestaña"),
                             color = contentColor,
@@ -191,8 +196,22 @@ fun DesktopTabStrip(
                             lineHeight = (13f * scale).coerceAtLeast(2f).sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(end = (4f * scale).dp)
+                            modifier = Modifier.weight(1f).padding(end = (2f * scale).dp)
                         )
+                        Box(
+                            modifier = Modifier
+                                .size((20f * scale).coerceAtLeast(2f).dp)
+                                .clip(RoundedCornerShape((4f * scale).dp))
+                                .clickable { onToggleTabLock(tab) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (locked) Icons.Default.Lock else Icons.Default.LockOpen,
+                                contentDescription = if (locked) "Desbloquear RAM" else "Mantener en RAM",
+                                tint = if (locked) androidx.compose.ui.graphics.Color(0xFFFFB300) else contentColor.copy(alpha = 0.65f),
+                                modifier = Modifier.size((12f * scale).coerceAtLeast(2f).dp)
+                            )
+                        }
                     }
                 }
             }

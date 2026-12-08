@@ -88,6 +88,8 @@ class BrowserTab(
     var popup = false
     /** Keeps WebView alive in RAM when DRM/blob encrypted media falls back from Media3. */
     @Volatile var keepAliveForMedia = false
+    var pinnedInRam by mutableStateOf(false)
+    var unpinnedManually by mutableStateOf(false)
 
     /** Main thread only. */
     fun publishBlocked() { if (blockedCount != blockedRaw) blockedCount = blockedRaw }

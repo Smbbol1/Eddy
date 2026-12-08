@@ -122,10 +122,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         }
         // Instant back/forward (the page keeps running instead of reloading) and prerendering support.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
-            WebSettingsCompat.setBackForwardCacheEnabled(view.settings, true)
-        }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.SPECULATIVE_LOADING)) {
-            WebSettingsCompat.setSpeculativeLoadingStatus(view.settings, WebSettingsCompat.SPECULATIVE_LOADING_PRERENDER_ENABLED)
+            WebSettingsCompat.setBackForwardCacheEnabled(view.settings, false)
         }
 
         val client = EddyWebViewClient(tab, host, this)
@@ -224,7 +221,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         tab.shieldShown = s.adBlock || s.trackerProtection
         tab.siteBlockingOff = !blockingAllowed
         applyCosmetic(view, tab.blockingActive)
-        applyAiKeepAlive(view, url)
+        applyAiKeepAlive(view, url, tab)
         // Offline: prefer whatever the HTTP cache has instead of failing outright.
         view.settings.cacheMode = when {
             tab.incognito -> WebSettings.LOAD_NO_CACHE
@@ -234,10 +231,20 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
     }
 
     /** Request blocking removes the ad but leaves its empty slot behind; this hides the slot too. */
+    fun syncTabKeepAlive(tab: BrowserTab) {
+        val view = tab.webView ?: return
+        applyAiKeepAlive(view, tab.url, tab)
+    }
+
     @SuppressLint("RequiresFeature")
-    private fun applyAiKeepAlive(view: EddyWebView, url: String) {
+    private fun applyAiKeepAlive(view: EddyWebView, url: String, tab: BrowserTab? = null) {
         val h = UrlUtils.host(url).lowercase()
-        val isAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
+        val domainAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
+        val isAi = when {
+            tab?.pinnedInRam == true -> true
+            tab?.unpinnedManually == true -> false
+            else -> domainAi
+        }
         view.keepVisibleInBg = isAi
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             runCatching {
@@ -449,7 +456,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "document.querySelectorAll('video,audio').forEach(function(m){m.playbackRate=r});" +
                 "for(var i=0;i<frames.length;i++)frames[i].postMessage({eddySpeed:r},'*')})"
         private val AI_DOMAINS = setOf(
-            "google.com", "https://google.com", "https://google.com",
+            "https://google.com", "https://google.com",
             "chatgpt.com", "openai.com",
             "claude.ai", "anthropic.com", "deepseek.com", "grok.com", "x.com",
             "https://microsoft.com", "microsoft.com", "m365.cloud.microsoft", "perplexity.ai",

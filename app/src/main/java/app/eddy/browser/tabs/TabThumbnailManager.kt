@@ -82,6 +82,6 @@ class TabThumbnailManager(context: Context, private val scope: CoroutineScope) {
     }
 
     private companion object {
-        const val TARGET_WIDTH = 480
+        const val TARGET_WIDTH = 280
     }
 }

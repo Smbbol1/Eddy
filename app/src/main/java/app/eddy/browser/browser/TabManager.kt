@@ -91,12 +91,30 @@ class TabManager(
     }
 
     fun isProtectedAiTab(tab: BrowserTab): Boolean {
+        if (tab.pinnedInRam) return true
+        if (tab.unpinnedManually) return false
         val h = app.eddy.browser.util.UrlUtils.host(tab.url).lowercase()
         if (h.isEmpty()) return false
         return AI_CHAT_HOSTS.any { domain -> h == domain || h.endsWith(".$domain") }
     }
 
     fun hasProtectedAiTab(): Boolean = tabs.any { !it.isHome && it.webView != null && isProtectedAiTab(it) }
+
+    fun toggleTabRamLock(tab: BrowserTab) {
+        val currentlyProtected = isProtectedAiTab(tab)
+        if (currentlyProtected) {
+            tab.pinnedInRam = false
+            tab.unpinnedManually = true
+        } else {
+            tab.pinnedInRam = true
+            tab.unpinnedManually = false
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                runCatching { tab.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
+            }
+        }
+        factory().syncTabKeepAlive(tab)
+        evictInactive(MAX_LIVE)
+    }
 
     fun select(tab: BrowserTab) {
         val previous = selected
@@ -337,10 +355,10 @@ class TabManager(
     fun onTrimMemory(level: Int) {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
             tabs.filter { it.webView != null && it.id != selectedId && !isProtectedAiTab(it) }.forEach(::evict)
-        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             evictInactive(1)
         }
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) thumbnails.trim()
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) thumbnails.trim()
     }
 
     private fun destroyView(tab: BrowserTab) {
@@ -456,10 +474,9 @@ class TabManager(
     }
 
     private companion object {
-        const val MAX_LIVE = 4
+        const val MAX_LIVE = 2
         const val MAX_CLOSED = 10
         val AI_CHAT_HOSTS = setOf(
-            "google.com",
             "https://google.com",
             "https://google.com",
             "chatgpt.com",
