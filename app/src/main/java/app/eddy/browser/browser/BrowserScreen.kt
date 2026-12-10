@@ -464,7 +464,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     controller = vm.mediaPlayer,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = numpadVisible && tab != null && !tab.isHome && !vm.editing,
                     modifier = Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter),
                     enter = fadeIn(effectSpring()) + slideInVertically(spatialSpring()) { if (atTop) -it else it },
