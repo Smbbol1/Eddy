@@ -145,4 +145,152 @@ object SmartClipboardHelper {
         web.evaluateJavascript(js, null)
         Toast.makeText(context, "Pegado", Toast.LENGTH_SHORT).show()
     }
+
+    fun injectVoiceSegment(tab: BrowserTab?, text: String, isFinal: Boolean, prevPartialLen: Int): Int {
+        val web = tab?.webView ?: return 0
+        if (tab.isHome || text.isEmpty()) return prevPartialLen
+        val finalStr = if (isFinal) "$text " else text
+        val b64 = Base64.encodeToString(finalStr.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val js = "(function() {" +
+            "const bin = atob('" + b64 + "');" +
+            "const bytes = new Uint8Array(bin.length);" +
+            "for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);" +
+            "const txt = new TextDecoder('utf-8').decode(bytes);" +
+            "let el = document.activeElement;" +
+            "const isEditable = el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);" +
+            "if (!isEditable) {" +
+            "el = document.querySelector('textarea:not([disabled]), [contenteditable=true], input[type=text]:not([disabled]), input[type=search]:not([disabled])');" +
+            "}" +
+            "if (!el) return;" +
+            "const prevAttr = el.getAttribute('inputmode');" +
+            "el.setAttribute('inputmode', 'none');" +
+            "el.focus({ preventScroll: true });" +
+            "if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {" +
+            "const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;" +
+            "const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;" +
+            "const cur = el.value || '';" +
+            "const base = cur.length >= " + prevPartialLen + " ? cur.slice(0, cur.length - " + prevPartialLen + ") : cur;" +
+            "const next = base + txt;" +
+            "if (setter) setter.call(el, next); else el.value = next;" +
+            "el.selectionStart = el.selectionEnd = next.length;" +
+            "el.dispatchEvent(new Event('input', { bubbles: true }));" +
+            "el.dispatchEvent(new Event('change', { bubbles: true }));" +
+            "} else {" +
+            "const sel = window.getSelection();" +
+            "if (" + prevPartialLen + " > 0 && sel && sel.rangeCount > 0) {" +
+            "for (let i = 0; i < " + prevPartialLen + "; i++) { sel.modify('extend', 'backward', 'character'); }" +
+            "sel.deleteFromDocument();" +
+            "}" +
+            "document.execCommand('insertText', false, txt);" +
+            "}" +
+            "setTimeout(function() { if (prevAttr === null) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', prevAttr); }, 60);" +
+            "})();"
+        web.evaluateJavascript(js, null)
+        return if (isFinal) 0 else finalStr.length
+    }
+
+    fun injectNumpadKey(tab: BrowserTab?, key: String) {
+        val web = tab?.webView ?: return
+        if (tab.isHome || key.isEmpty()) return
+        val isBackspace = key == "BACKSPACE"
+        val safeKey = if (isBackspace) "" else key.take(1)
+        val js = "(function() {" +
+            "let el = document.activeElement;" +
+            "const isEditable = el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);" +
+            "if (!isEditable) {" +
+            "el = document.querySelector('textarea:not([disabled]), [contenteditable=true], input[type=text]:not([disabled]), input[type=search]:not([disabled])');" +
+            "}" +
+            "if (!el) return;" +
+            "const prevAttr = el.getAttribute('inputmode');" +
+            "el.setAttribute('inputmode', 'none');" +
+            "el.focus({ preventScroll: true });" +
+            "if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {" +
+            "const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;" +
+            "const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;" +
+            "const cur = el.value || '';" +
+            "const start = el.selectionStart ?? cur.length;" +
+            "const end = el.selectionEnd ?? cur.length;" +
+            "let next = cur; let pos = start;" +
+            "if (" + (if (isBackspace) "true" else "false") + ") {" +
+            "if (start !== end) { next = cur.slice(0, start) + cur.slice(end); pos = start; }" +
+            "else if (start > 0) { next = cur.slice(0, start - 1) + cur.slice(end); pos = start - 1; }" +
+            "} else {" +
+            "next = cur.slice(0, start) + '" + safeKey + "' + cur.slice(end); pos = start + 1;" +
+            "}" +
+            "if (setter) setter.call(el, next); else el.value = next;" +
+            "el.selectionStart = el.selectionEnd = pos;" +
+            "el.dispatchEvent(new Event('input', { bubbles: true }));" +
+            "el.dispatchEvent(new Event('change', { bubbles: true }));" +
+            "} else {" +
+            "if (" + (if (isBackspace) "true" else "false") + ") { document.execCommand('delete', false, null); }" +
+            "else { document.execCommand('insertText', false, '" + safeKey + "'); }" +
+            "}" +
+            "setTimeout(function() { if (prevAttr === null) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', prevAttr); }, 60);" +
+            "})();"
+        web.evaluateJavascript(js, null)
+    }
+
+    fun injectQuickWord(tab: BrowserTab?, word: String) {
+        val web = tab?.webView ?: return
+        if (tab.isHome || word.isEmpty()) return
+        val b64 = Base64.encodeToString(word.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val js = "(function() {" +
+            "const bin = atob('" + b64 + "');" +
+            "const bytes = new Uint8Array(bin.length);" +
+            "for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);" +
+            "const txt = new TextDecoder('utf-8').decode(bytes);" +
+            "let el = document.activeElement;" +
+            "const isEditable = el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);" +
+            "if (!isEditable) {" +
+            "el = document.querySelector('textarea:not([disabled]), [contenteditable=true], input[type=text]:not([disabled]), input[type=search]:not([disabled])');" +
+            "}" +
+            "if (!el) return;" +
+            "const prevAttr = el.getAttribute('inputmode');" +
+            "el.setAttribute('inputmode', 'none');" +
+            "el.focus({ preventScroll: true });" +
+            "if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {" +
+            "const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;" +
+            "const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;" +
+            "const cur = el.value || '';" +
+            "const start = el.selectionStart ?? cur.length;" +
+            "const end = el.selectionEnd ?? cur.length;" +
+            "const next = cur.slice(0, start) + txt + cur.slice(end);" +
+            "if (setter) setter.call(el, next); else el.value = next;" +
+            "el.selectionStart = el.selectionEnd = start + txt.length;" +
+            "el.dispatchEvent(new Event('input', { bubbles: true }));" +
+            "el.dispatchEvent(new Event('change', { bubbles: true }));" +
+            "} else {" +
+            "document.execCommand('insertText', false, txt);" +
+            "}" +
+            "setTimeout(function() { if (prevAttr === null) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', prevAttr); }, 60);" +
+            "})();"
+        web.evaluateJavascript(js, null)
+    }
+
+    fun triggerSubmitOnPage(tab: BrowserTab?) {
+        val web = tab?.webView ?: return
+        if (tab.isHome) return
+        val js = "(function() {" +
+            "const selectors = [" +
+            "'button[data-testid*=send]:not([disabled])'," +
+            "'button[aria-label*=Send]:not([disabled])'," +
+            "'button[aria-label*=Enviar]:not([disabled])'," +
+            "'button[type=submit]:not([disabled])'" +
+            "];" +
+            "for (let i = 0; i < selectors.length; i++) {" +
+            "const btn = document.querySelector(selectors[i]);" +
+            "if (btn && btn.offsetParent !== null) { btn.click(); return; }" +
+            "}" +
+            "let el = document.activeElement;" +
+            "const isEditable = el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);" +
+            "if (!isEditable) {" +
+            "el = document.querySelector('textarea:not([disabled]), [contenteditable=true], input[type=text]:not([disabled])');" +
+            "}" +
+            "if (!el) return;" +
+            "el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));" +
+            "el.dispatchEvent(new KeyboardEvent('keypress', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));" +
+            "el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));" +
+            "})();"
+        web.evaluateJavascript(js, null)
+    }
 }

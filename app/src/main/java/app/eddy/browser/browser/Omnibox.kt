@@ -40,10 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Bookmark
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -61,7 +63,10 @@ import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -119,6 +124,9 @@ fun BrowserBar(
     onBack: () -> Unit,
     onForward: () -> Unit = {},
     onCleanRam: () -> Unit = {},
+    onTurboClean: () -> Unit = {},
+    numpadActive: Boolean = false,
+    onToggleNumpad: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
     onSiteInfo: () -> Unit,
@@ -250,6 +258,17 @@ fun BrowserBar(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onTurboClean),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Bolt,
+                            "Turbo liberar memoria",
+                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                     if (settings.showNewTabButton) {
                         Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onNewTab), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.Add, str(R.string.new_tab), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
@@ -266,6 +285,48 @@ fun BrowserBar(
                             "Pegar directamente",
                             Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
                             tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
+                    }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
+                            SmartClipboardHelper.injectQuickWord(tab, "ok")
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Check,
+                            "Escribir ok",
+                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        )
+                    }
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home, onClick = onToggleNumpad),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Tag,
+                            "Teclado numérico rápido",
+                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
+                            tint = when {
+                                home -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                numpadActive -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    }
+                    ToolbarContinuousVoiceButton(tab = tab, scale = scale2)
+                    Box(
+                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
+                            SmartClipboardHelper.triggerSubmitOnPage(tab)
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Send,
+                            "Enviar mensaje",
+                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
+                            tint = if (!home) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                         )
                     }
                     TabCountButton(tabCount, tab?.incognito == true, scale2, onTabs)
@@ -563,6 +624,82 @@ fun FindBar(state: FindState, onQuery: (String) -> Unit, onNext: (Boolean) -> Un
             EddyIconButton(Icons.Rounded.KeyboardArrowUp, str(R.string.previous_result), { onNext(false) }, enabled = state.total > 0)
             EddyIconButton(Icons.Rounded.KeyboardArrowDown, str(R.string.next_result), { onNext(true) }, enabled = state.total > 0)
             EddyIconButton(Icons.Rounded.Close, str(R.string.close_find), onClose)
+        }
+    }
+}
+
+@Composable
+fun QuickNumpadBar(
+    tab: BrowserTab?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = rememberHaptics()
+    val keys = remember { listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0") }
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            keys.forEach { digit ->
+                Surface(
+                    onClick = {
+                        haptics.tick()
+                        SmartClipboardHelper.injectNumpadKey(tab, digit)
+                    },
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = digit,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = {
+                    haptics.tick()
+                    SmartClipboardHelper.injectNumpadKey(tab, "BACKSPACE")
+                },
+                modifier = Modifier.height(40.dp).padding(start = 2.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Backspace,
+                        contentDescription = "Borrar número",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+            Surface(
+                onClick = onClose,
+                modifier = Modifier.height(40.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Box(Modifier.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "Cerrar teclado numérico",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

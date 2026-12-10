@@ -230,3 +230,140 @@ fun Modifier.voiceTrace(state: VoiceState): Modifier {
 }
 
 private const val MAX_BARS = 64
+
+@Composable
+fun ToolbarContinuousVoiceButton(
+    tab: BrowserTab?,
+    scale: Float = 1f,
+) {
+    val context = LocalContext.current
+    if (!remember { SpeechRecognizer.isRecognitionAvailable(context) }) return
+    val haptics = rememberHaptics()
+    val locale = remember { java.util.Locale.getDefault().toLanguageTag() }
+    val home = tab == null || tab.isHome
+
+    var active by remember { mutableStateOf(false) }
+    var startAfterGrant by remember { mutableStateOf(false) }
+    var partialLen by remember { mutableStateOf(0) }
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (!ok) startAfterGrant = false
+    }
+
+    val buildIntent = remember(locale, context.packageName) {
+        {
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L)
+                .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+        }
+    }
+
+    val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(context) }
+    DisposableEffect(recognizer) {
+        onDispose {
+            active = false
+            runCatching { recognizer.destroy() }
+        }
+    }
+
+    DisposableEffect(recognizer, tab, active) {
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            private fun best(results: Bundle?) =
+                results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
+
+            override fun onPartialResults(partialResults: Bundle?) {
+                if (!active) return
+                val txt = best(partialResults) ?: return
+                partialLen = SmartClipboardHelper.injectVoiceSegment(tab, txt, isFinal = false, prevPartialLen = partialLen)
+            }
+
+            override fun onResults(results: Bundle?) {
+                val txt = best(results)
+                if (txt != null) {
+                    partialLen = SmartClipboardHelper.injectVoiceSegment(tab, txt, isFinal = true, prevPartialLen = partialLen)
+                } else {
+                    partialLen = 0
+                }
+                if (active) {
+                    runCatching { recognizer.startListening(buildIntent()) }
+                }
+            }
+
+            override fun onError(error: Int) {
+                partialLen = 0
+                if (!active) return
+                if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS || error == SpeechRecognizer.ERROR_CLIENT) {
+                    active = false
+                    return
+                }
+                runCatching {
+                    recognizer.cancel()
+                    recognizer.startListening(buildIntent())
+                }
+            }
+
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        onDispose {}
+    }
+
+    val toggle: () -> Unit = {
+        if (home) {
+            android.widget.Toast.makeText(context, "Abre una página para dictar", android.widget.Toast.LENGTH_SHORT).show()
+        } else if (!granted) {
+            startAfterGrant = true
+            askPermission.launch(Manifest.permission.RECORD_AUDIO)
+        } else if (active) {
+            active = false
+            partialLen = 0
+            haptics.tick()
+            runCatching { recognizer.stopListening() }
+        } else {
+            active = true
+            partialLen = 0
+            haptics.confirm()
+            runCatching { recognizer.startListening(buildIntent()) }
+        }
+    }
+
+    LaunchedEffect(granted) {
+        if (granted && startAfterGrant) {
+            startAfterGrant = false
+            if (!active && !home) {
+                active = true
+                partialLen = 0
+                runCatching { recognizer.startListening(buildIntent()) }
+            }
+        }
+    }
+
+    val activeRed = androidx.compose.ui.graphics.Color(0xFFE53935)
+    val idleColor = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+
+    Box(
+        Modifier
+            .sizeIn(minWidth = (26f * scale).coerceAtLeast(4f).dp, minHeight = (26f * scale).coerceAtLeast(4f).dp)
+            .clickable(enabled = !home, onClick = toggle),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Rounded.Mic,
+            if (active) "Detener dictado" else "Dictar a la página",
+            Modifier.size((17f * scale).coerceAtLeast(2f).dp),
+            tint = if (active) activeRed else idleColor,
+        )
+    }
+}

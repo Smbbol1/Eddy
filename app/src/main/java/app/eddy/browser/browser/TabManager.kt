@@ -353,12 +353,12 @@ class TabManager(
     }
 
     fun onTrimMemory(level: Int) {
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             tabs.filter { it.webView != null && it.id != selectedId && !isProtectedAiTab(it) }.forEach(::evict)
         } else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             evictInactive(1)
         }
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) thumbnails.trim()
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) thumbnails.trim()
     }
 
     private fun destroyView(tab: BrowserTab) {

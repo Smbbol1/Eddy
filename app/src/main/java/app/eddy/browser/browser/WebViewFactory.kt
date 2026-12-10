@@ -170,6 +170,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         // Playback speed reaches players inside iframes, which the main frame's script cannot touch across origins.
         WebViewCompat.addDocumentStartJavaScript(view, SPEED_SCRIPT, setOf("*"))
         WebViewCompat.addDocumentStartJavaScript(view, BLOB_HOOK_SCRIPT, setOf("*"))
+        WebViewCompat.addDocumentStartJavaScript(view, FAST_TAP_SCRIPT, setOf("*"))
     }
 
     /** Settings that do not depend on the current site; also re-run when the user changes a preference. */
@@ -248,7 +249,8 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
         view.keepVisibleInBg = isAi
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             runCatching {
-                view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                val prio = if (isAi) WebView.RENDERER_PRIORITY_IMPORTANT else WebView.RENDERER_PRIORITY_BOUND
+                view.setRendererPriorityPolicy(prio, !isAi)
             }
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -449,7 +451,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "var origCreate=URL.createObjectURL.bind(URL);" +
                 "var origRevoke=URL.revokeObjectURL.bind(URL);" +
                 "URL.createObjectURL=function(obj){var u=origCreate(obj);if(obj instanceof Blob)map[u]=obj;return u;};" +
-                "URL.revokeObjectURL=function(u){setTimeout(function(){delete map[u];origRevoke(u);},15000);};" +
+                "URL.revokeObjectURL=function(u){setTimeout(function(){delete map[u];origRevoke(u);},4000);};" +
                 "}catch(e){}})()"
         private const val SPEED_SCRIPT =
             "addEventListener('message',function(e){var r=e.data&&e.data.eddySpeed;if(typeof r!='number')return;" +
@@ -475,6 +477,10 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "['visibilitychange','webkitvisibilitychange','pagehide','freeze'].forEach(function(ev){" +
                 "window.addEventListener(ev,stop,true);document.addEventListener(ev,stop,true);});" +
                 "}catch(e){}})()"
+        private const val FAST_TAP_SCRIPT =
+            "(function(){var s=document.createElement('style');" +
+                "s.textContent='html,body,button,a,input,textarea,select,[role=button]{touch-action:manipulation!important}';" +
+                "(document.head||document.documentElement).appendChild(s)})()"
         private const val DNT_SCRIPT =
             "try{Object.defineProperty(navigator,'doNotTrack',{get:function(){return '1'}});" +
                 "Object.defineProperty(navigator,'globalPrivacyControl',{get:function(){return true}})}catch(e){}"

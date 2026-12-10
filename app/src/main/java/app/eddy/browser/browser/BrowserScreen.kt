@@ -364,6 +364,8 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
     val browsing = vm.screen == Screen.BROWSER
 
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var numpadVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(tab?.id, tab?.isHome) { if (tab == null || tab.isHome) numpadVisible = false }
     // Firefox-style tab swipe: dragging the bar slides the page and bar sideways and pulls the neighbouring tab in.
     val swipe = remember { Animatable(0f) }
     var pageWidth by remember { mutableIntStateOf(0) }
@@ -414,18 +416,18 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
     Box(Modifier.fillMaxSize().onSizeChanged { pageWidth = it.width }) {
         // While typing into a page the keyboard, not the toolbar, gets the space. The editor manages its own insets.
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
-            if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
+            if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible })
             Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier)) {
-                // Keep inactive tabs with a live WebView attached to the window (filtered to active AI/media tabs when batteryOptimization is active).
+                // Keep inactive tabs with a live WebView attached to the window (locked AI tabs stay permanently anchored so they never reload).
                 vm.tabs.tabs.forEach { bgTab ->
                     val h = app.eddy.browser.util.UrlUtils.host(bgTab.url).lowercase()
                     val isYoutube = h.endsWith("youtube.com") || h.endsWith("youtu.be")
-                    val isActiveAi = vm.tabs.isProtectedAiTab(bgTab) && bgTab.isLoading
+                    val isLockedAi = vm.tabs.isProtectedAiTab(bgTab)
                     val isKeepTab = !settings.batteryOptimization || bgTab.keepAliveForMedia ||
-                        isYoutube || isActiveAi
+                        isYoutube || isLockedAi
                     if (bgTab.id != tab?.id && !bgTab.isHome && bgTab.webView != null && isKeepTab) {
                         androidx.compose.runtime.key("bg_${bgTab.id}") {
-                            Box(if (isYoutube) Modifier.fillMaxSize().alpha(0f) else Modifier.size(1.dp).alpha(0f)) {
+                            Box(if (isYoutube || isLockedAi) Modifier.fillMaxSize().alpha(0f) else Modifier.size(1.dp).alpha(0f)) {
                                 WebContent(bgTab, visible = true)
                             }
                         }
@@ -462,8 +464,16 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     controller = vm.mediaPlayer,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+                AnimatedVisibility(
+                    visible = numpadVisible && tab != null && !tab.isHome && !vm.editing,
+                    modifier = Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter),
+                    enter = fadeIn(effectSpring()) + slideInVertically(spatialSpring()) { if (atTop) -it else it },
+                    exit = fadeOut(effectSpring()) + slideOutVertically(spatialSpring()) { if (atTop) -it else it },
+                ) {
+                    QuickNumpadBar(tab = tab, onClose = { numpadVisible = false })
+                }
             }
-            if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe)
+            if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible })
         }
 
         AnimatedVisibility(vm.editing, enter = fadeIn(effectSpring()), exit = fadeOut(effectSpring())) {
@@ -507,7 +517,7 @@ private fun contentPaddingFor(atTop: Boolean): PaddingValues =
 
 /** Address pill plus toolbar. While scrolling down only a slim pill remains, so the page gets the room. */
 @Composable
-private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier) {
+private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier, numpadActive: Boolean = false, onToggleNumpad: () -> Unit = {}) {
     val home = tab?.isHome != false
     val expanded = settings.showRow2 || vm.chromeVisible || home
     if (!settings.showRow1 && !settings.showRow2) return
@@ -560,6 +570,9 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                 onBack = vm::goBack,
                 onForward = vm::goForward,
                 onCleanRam = vm::cleanRam,
+                onTurboClean = vm::turboClean,
+                numpadActive = numpadActive,
+                onToggleNumpad = onToggleNumpad,
                 onEdit = vm::startEditing,
                 onExpand = vm::showChrome,
                 onSiteInfo = { vm.siteInfoVisible = true },

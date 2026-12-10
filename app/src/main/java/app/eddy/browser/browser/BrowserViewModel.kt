@@ -409,7 +409,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     fun goForward() { tabs.selected?.webView?.takeIf { it.canGoForward() }?.goForward() }
 
-    /** Libera RAM nativa y texturas DOM fuera de pantalla sin recargar ni perder conversaciones activas de IA. */
+    /** Libera RAM nativa y texturas DOM fuera de pantalla sin recargar ni perder conversaciones protegidas con candado. */
     fun cleanRam() {
         thumbnails.trim()
         tabs.evictInactive(1)
@@ -424,11 +424,40 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
                 "return count;})()"
             activeView.evaluateJavascript(js) { _ ->
                 System.gc()
-                snackbar("RAM liberada manteniendo la conversación activa")
+                snackbar("RAM liberada (pestañas con candado intactas)")
             }
         } else {
             System.gc()
             snackbar("RAM liberada")
+        }
+    }
+
+    /** Acceso directo Turbo: purga caches temporales, expulsa pestañas sin candado y aligera el DOM largo sin recargar el chat. */
+    fun turboClean() {
+        thumbnails.clear()
+        tabs.evictInactive(1)
+        runCatching {
+            java.io.File(app.cacheDir, "upload").listFiles()?.forEach { it.delete() }
+        }
+        val activeTab = tabs.selected
+        val activeView = activeTab?.webView
+        if (activeView != null) {
+            activeView.clearCache(false)
+            val js = "(function(){var count=0;var vh=window.innerHeight||800;" +
+                "if(window.__eddyBlobs){for(var k in window.__eddyBlobs){try{URL.revokeObjectURL(k);}catch(e){}delete window.__eddyBlobs[k];}}" +
+                "document.querySelectorAll('article,section,pre,code,table,img,canvas,video,[data-message-author-role],[class*=message],[class*=turn]').forEach(function(el){" +
+                "var r=el.getBoundingClientRect();" +
+                "if(r.bottom < -vh){el.style.contentVisibility='auto';if(!el.style.containIntrinsicSize)el.style.containIntrinsicSize='0 100px';count++;}" +
+                "});" +
+                "return count;})()"
+            activeView.evaluateJavascript(js) { _ ->
+                System.runFinalization()
+                System.gc()
+                snackbar("Modo Turbo: memoria y DOM aligerados sin recargar")
+            }
+        } else {
+            System.gc()
+            snackbar("Modo Turbo: memoria liberada")
         }
     }
 

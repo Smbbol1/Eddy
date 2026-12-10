@@ -76,7 +76,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -193,13 +195,15 @@ private fun InternalFilePickerContent(
     var currentDir by remember(tabIndex) { mutableStateOf(if (tabIndex == 1 && downloadsDir.exists()) downloadsDir else rootDir) }
     val files by produceState<List<QuickFile>>(emptyList(), currentDir, tabIndex) { value = if (tabIndex == 0) emptyList() else loadDirectoryItems(context, currentDir) }
     val hasAllFiles = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else true
+    val scope = rememberCoroutineScope()
+    var isSubmitting by remember { mutableStateOf(false) }
 
     fun stageForWebView(uri: Uri, log: MutableList<String>): Uri? {
         val name = UploadAuditor.queryDisplayName(context, uri)
         val mime = context.contentResolver.getType(uri) ?: "desconocido"
         log += "URI origen: $uri | Nombre: $name | MIME: $mime"
         val uploadDir = File(context.cacheDir, "upload").apply { mkdirs() }
-        uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000L }?.forEach { it.delete() }
+        uploadDir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 900_000L }?.forEach { it.delete() }
         val safeName = name.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "archivo.bin" }
         val dst = File(uploadDir, System.currentTimeMillis().toString() + "_" + safeName)
         val copyResult = runCatching {
@@ -210,7 +214,7 @@ private fun InternalFilePickerContent(
             } else {
                 context.contentResolver.openInputStream(uri) ?: error("openInputStream null")
             }
-            ins.use { input -> dst.outputStream().use { output -> input.copyTo(output) } }
+            ins.use { input -> dst.outputStream().use { output -> input.copyTo(output, bufferSize = 65536) } }
         }
         if (copyResult.isFailure) {
             log += "Fallo lectura directa: ${copyResult.exceptionOrNull()?.message}"
@@ -224,21 +228,27 @@ private fun InternalFilePickerContent(
     }
 
     fun submitUris(uris: Array<Uri>) {
-        val log = mutableListOf<String>()
-        log += "Origen: InternalFilePicker | acceptTypes=${request.params.acceptTypes.toList()}"
-        val staged = uris.mapNotNull { stageForWebView(it, log) }
-        if (staged.isEmpty()) {
-            log += "Redirigiendo a selector del sistema..."
+        if (isSubmitting) return
+        isSubmitting = true
+        scope.launch {
+            val log = mutableListOf<String>()
+            log += "Origen: InternalFilePicker | acceptTypes=${request.params.acceptTypes.toList()}"
+            val staged = withContext(Dispatchers.IO) {
+                uris.mapNotNull { stageForWebView(it, log) }
+            }
+            if (staged.isEmpty()) {
+                log += "Redirigiendo a selector del sistema..."
+                UploadAuditor.record(log, hasError = false)
+                onDismiss()
+                onFallbackExternal(request)
+                return@launch
+            }
+            staged.forEach { u -> runCatching { context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+            log += "Entregado a WebView: ${staged.size} archivo(s)"
             UploadAuditor.record(log, hasError = false)
+            request.callback.onReceiveValue(staged.toTypedArray())
             onDismiss()
-            onFallbackExternal(request)
-            return
         }
-        staged.forEach { u -> runCatching { context.grantUriPermission(context.packageName, u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
-        log += "Entregado a WebView: ${staged.size} archivo(s)"
-        UploadAuditor.record(log, hasError = false)
-        request.callback.onReceiveValue(staged.toTypedArray())
-        onDismiss()
     }
     fun toggleUri(uri: Uri) { if (uri in selectedUris) selectedUris.remove(uri) else selectedUris.add(uri) }
 
