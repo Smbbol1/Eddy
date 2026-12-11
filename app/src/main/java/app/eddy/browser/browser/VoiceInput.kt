@@ -244,6 +244,10 @@ fun ToolbarContinuousVoiceButton(
     val home = tab == null || tab.isHome
 
     var active by remember { mutableStateOf(false) }
+    var blinkOn by remember { mutableStateOf(true) }
+    LaunchedEffect(active) { if (!active) { blinkOn = true; return@LaunchedEffect }; while (active) { blinkOn = true; delay(420); blinkOn = false; delay(420) } }
+    LaunchedEffect(tab?.id, tab?.url, home) { if (active) { active = false; partialLen = 0; runCatching { recognizer.cancel() } } }
+    LaunchedEffect(active, tab) { var lastSig = SmartClipboardHelper.voiceAutoStopSignal.get(); while (active) { delay(220); val curSig = SmartClipboardHelper.voiceAutoStopSignal.get(); if (curSig != lastSig) { active = false; partialLen = 0; runCatching { recognizer.stopListening() }; break }; tab?.webView?.evaluateJavascript("(function(){var f=!!window.__eddyChatSubmitted;window.__eddyChatSubmitted=false;return f})()") { res -> if (res == "true" && active) { active = false; partialLen = 0; runCatching { recognizer.stopListening() } } } } }
     var startAfterGrant by remember { mutableStateOf(false) }
     var partialLen by remember { mutableStateOf(0) }
     var granted by remember {
@@ -364,7 +368,7 @@ fun ToolbarContinuousVoiceButton(
             Icons.Rounded.Mic,
             if (active) "Detener dictado" else "Dictar a la página",
             Modifier.size((17f * scale).coerceAtLeast(2f).dp),
-            tint = if (active) activeRed else idleColor,
+            tint = if (active) (if (blinkOn) activeRed else activeRed.copy(alpha = 0.2f)) else idleColor,
         )
     }
 }
