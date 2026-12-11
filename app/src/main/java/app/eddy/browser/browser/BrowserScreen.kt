@@ -521,9 +521,9 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
     val home = tab?.isHome != false
     val expanded = settings.showRow2 || vm.chromeVisible || home
     if (!settings.showRow1 && !settings.showRow2) return
-    if (hidden || (vm.fullscreen && !expanded)) return
+    val hideChrome = hidden || (vm.fullscreen && !expanded)
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        Modifier.fillMaxWidth().then(if (hideChrome) Modifier.height(0.dp).alpha(0f) else Modifier).background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(if (atTop) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding()),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(0.dp),
     ) {
