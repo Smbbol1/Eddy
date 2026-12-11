@@ -127,6 +127,7 @@ fun BrowserBar(
     onTurboClean: () -> Unit = {},
     numpadActive: Boolean = false,
     onToggleNumpad: () -> Unit = {},
+    onOpenQuickPhrases: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
     onSiteInfo: () -> Unit,
@@ -289,7 +290,7 @@ fun BrowserBar(
                     }
                     Box(
                         Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
-                            SmartClipboardHelper.injectQuickWord(tab, "ok")
+                            onOpenQuickPhrases()
                         },
                         contentAlignment = Alignment.Center,
                     ) {

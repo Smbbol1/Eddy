@@ -146,6 +146,7 @@ class SettingsStore(private val context: Context) {
         val fastCacheOptimization = booleanPreferencesKey("fast_cache_optimization")
         val internalFileSheet = booleanPreferencesKey("internal_file_sheet")
         val internalFileDrawer = booleanPreferencesKey("internal_file_drawer")
+        val quickPhrases = stringPreferencesKey("quick_phrases")
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -223,7 +224,7 @@ class SettingsStore(private val context: Context) {
             fastMediaStartup = this[K.fastMediaStartup] ?: d.fastMediaStartup,
             fastCacheOptimization = this[K.fastCacheOptimization] ?: d.fastCacheOptimization,
             internalFileSheet = this[K.internalFileSheet] ?: d.internalFileSheet,
-            internalFileDrawer = this[K.internalFileDrawer] ?: d.internalFileDrawer,
+            internalFileDrawer = this[K.internalFileDrawer] ?: d.internalFileDrawer,quickPhrases = this[K.quickPhrases]?.let { j -> runCatching { val arr = JSONArray(j); List(arr.length()) { arr.getString(it) } }.getOrNull() } ?: d.quickPhrases,
         )
     }
 
@@ -299,6 +300,7 @@ class SettingsStore(private val context: Context) {
         this[K.fastCacheOptimization] = s.fastCacheOptimization
         this[K.internalFileSheet] = s.internalFileSheet
         this[K.internalFileDrawer] = s.internalFileDrawer
+        this[K.quickPhrases] = JSONArray(s.quickPhrases).toString()
     }
 
     companion object {

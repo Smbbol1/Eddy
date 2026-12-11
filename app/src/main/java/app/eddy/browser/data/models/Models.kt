@@ -136,6 +136,7 @@ data class Settings(
     val textZoom: Int = 100,
     val darkenPages: Boolean = false,
     val webDebugging: Boolean = false,
+    val quickPhrases: List<String> = listOf("ok","envia en 2 partes","envia en 3 partes","envia comando","txt","1","2"),
     val shortcuts: List<Shortcut> = emptyList(),
 ) {
     val allEngines: List<SearchEngine>

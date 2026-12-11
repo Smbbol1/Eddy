@@ -365,6 +365,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
 
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var numpadVisible by remember { mutableStateOf(false) }
+    var quickPhrasesVisible by remember { mutableStateOf(false) }
     LaunchedEffect(tab?.id, tab?.isHome) { if (tab == null || tab.isHome) numpadVisible = false }
     // Firefox-style tab swipe: dragging the bar slides the page and bar sideways and pulls the neighbouring tab in.
     val swipe = remember { Animatable(0f) }
@@ -416,7 +417,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
     Box(Modifier.fillMaxSize().onSizeChanged { pageWidth = it.width }) {
         // While typing into a page the keyboard, not the toolbar, gets the space. The editor manages its own insets.
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
-            if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible })
+            if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible }, onOpenQuickPhrases = { quickPhrasesVisible = true })
             Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier)) {
                 // Keep inactive tabs with a live WebView attached to the window (locked AI tabs stay permanently anchored so they never reload).
                 vm.tabs.tabs.forEach { bgTab ->
@@ -460,6 +461,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                 FindLayer(vm, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
                 AutofillLayer(vm, tab, imeVisible, Modifier.align(Alignment.BottomCenter))
                 SaveLoginLayer(vm, tab, atTop, Modifier.align(if (atTop) Alignment.TopCenter else Alignment.BottomCenter))
+                if (quickPhrasesVisible) QuickPhrasesDialog(tab, settings.quickPhrases, { list -> vm.launchSettings { it.copy(quickPhrases = list) } }) { quickPhrasesVisible = false }
                 Media3MiniPlayer(
                     controller = vm.mediaPlayer,
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -473,7 +475,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     QuickNumpadBar(tab = tab, onClose = { numpadVisible = false })
                 }
             }
-            if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible })
+            if (!atTop) Chrome(vm, tab, settings, atTop = false, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible }, onOpenQuickPhrases = { quickPhrasesVisible = true })
         }
 
         AnimatedVisibility(vm.editing, enter = fadeIn(effectSpring()), exit = fadeOut(effectSpring())) {
@@ -517,7 +519,7 @@ private fun contentPaddingFor(atTop: Boolean): PaddingValues =
 
 /** Address pill plus toolbar. While scrolling down only a slim pill remains, so the page gets the room. */
 @Composable
-private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier, numpadActive: Boolean = false, onToggleNumpad: () -> Unit = {}) {
+private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, atTop: Boolean, hidden: Boolean, swipe: Modifier, numpadActive: Boolean = false, onToggleNumpad: () -> Unit = {}, onOpenQuickPhrases: () -> Unit = {}) {
     val home = tab?.isHome != false
     val expanded = settings.showRow2 || vm.chromeVisible || home
     if (!settings.showRow1 && !settings.showRow2) return
@@ -573,6 +575,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                 onTurboClean = vm::turboClean,
                 numpadActive = numpadActive,
                 onToggleNumpad = onToggleNumpad,
+                onOpenQuickPhrases = onOpenQuickPhrases,
                 onEdit = vm::startEditing,
                 onExpand = vm::showChrome,
                 onSiteInfo = { vm.siteInfoVisible = true },
