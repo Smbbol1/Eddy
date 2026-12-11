@@ -41,12 +41,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Preparar firma fija
-        if: ${{ secrets.EDDY_KEYSTORE_B64 != '' }}
-        run: echo "${{ secrets.EDDY_KEYSTORE_B64 }}" | base64 -d > $RUNNER_TEMP/eddy.keystore
+        env:
+          B64: ${{ secrets.EDDY_KEYSTORE_B64 }}
+        run: if [ -n "$B64" ]; then echo "$B64" | base64 -d > "$RUNNER_TEMP/eddy.keystore"; fi
 
       - name: Compilar APK
         env:
-          KEYSTORE_FILE: ${{ secrets.EDDY_KEYSTORE_B64 != '' && format('{0}/eddy.keystore', runner.temp) || '' }}
+          KEYSTORE_FILE: ${{ runner.temp }}/eddy.keystore
           KEYSTORE_PASSWORD: ${{ secrets.EDDY_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.EDDY_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.EDDY_KEY_PASSWORD }}

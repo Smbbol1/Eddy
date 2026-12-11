@@ -23,7 +23,7 @@ android {
     }
 
     val envKs = System.getenv("KEYSTORE_FILE")
-    if (!envKs.isNullOrBlank()) {
+    if (!envKs.isNullOrBlank() && file(envKs).exists()) {
         signingConfigs.create("ciFixed") {
             storeFile = file(envKs)
             storePassword = System.getenv("KEYSTORE_PASSWORD")
