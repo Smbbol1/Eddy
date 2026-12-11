@@ -19,9 +19,6 @@ object SmartClipboardHelper {
     val voiceAutoStopSignal = java.util.concurrent.atomic.AtomicInteger(0)
     fun requestVoiceStop() { voiceAutoStopSignal.incrementAndGet() }
 
-    val voiceAutoStopSignal = java.util.concurrent.atomic.AtomicInteger(0)
-    fun requestVoiceStop() { voiceAutoStopSignal.incrementAndGet() }
-
     fun readClipboardAttachment(context: Context, txtThreshold: Int): PastedAttachment? {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         val clip = cm.primaryClip ?: return null
@@ -179,8 +176,7 @@ object SmartClipboardHelper {
             "const startPos = Math.max(0, endPos - " + prevPartialLen + ");" +
             "const next = cur.slice(0, startPos) + txt + cur.slice(endPos);" +
             "if (setter) setter.call(el, next); else el.value = next;" +
-            "const caret = startPos + txt.length;" +
-            "el.selectionStart = el.selectionEnd = caret;" +
+            "el.selectionStart = el.selectionEnd = startPos + txt.length;" +
             "el.dispatchEvent(new Event('input', { bubbles: true }));" +
             "el.dispatchEvent(new Event('change', { bubbles: true }));" +
             "} else {" +
@@ -191,8 +187,8 @@ object SmartClipboardHelper {
             "}" +
             "document.execCommand('insertText', false, txt);" +
             "}" +
-            "if (!window.__eddyVoiceHook) { window.__eddyVoiceHook = true; document.addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey) window.__eddyChatSubmitted = true; }, true); document.addEventListener("click", function(e) { var b = e.target && e.target.closest ? e.target.closest("button,[role=button]") : null; if (b && !b.disabled) { var t = ((b.getAttribute("aria-label")||"")+(b.getAttribute("data-testid")||"")+(b.textContent||"")).toLowerCase(); if (t.indexOf("send")!==-1 || t.indexOf("enviar")!==-1 || b.type==="submit") window.__eddyChatSubmitted = true; } }, true); }" +
-            a
+            "if (!window.__eddyVoiceHook) { window.__eddyVoiceHook = true; document.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) window.__eddyChatSubmitted = true; }, true); document.addEventListener('click', function(e) { var b = e.target && e.target.closest ? e.target.closest('button,[role=button]') : null; if (b && !b.disabled) { var t = ((b.getAttribute('aria-label')||'')+(b.getAttribute('data-testid')||'')+(b.textContent||'')).toLowerCase(); if (t.indexOf('send')!==-1 || t.indexOf('enviar')!==-1 || b.type==='submit') window.__eddyChatSubmitted = true; } }, true); }" +
+            "setTimeout(function() { if (prevAttr === null) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', prevAttr); }, 60);" +
             "})();"
         web.evaluateJavascript(js, null)
         return if (isFinal) 0 else finalStr.length
@@ -277,7 +273,6 @@ object SmartClipboardHelper {
     }
 
     fun triggerSubmitOnPage(tab: BrowserTab?) {
-        requestVoiceStop()
         requestVoiceStop()
         val web = tab?.webView ?: return
         if (tab.isHome) return
