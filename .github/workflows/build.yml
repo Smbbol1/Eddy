@@ -43,7 +43,7 @@ jobs:
       - name: Preparar firma fija
         env:
           B64: ${{ secrets.EDDY_KEYSTORE_B64 }}
-        run: if [ -n "$B64" ]; then echo "$B64" | base64 -d > "$RUNNER_TEMP/eddy.keystore"; fi
+        run: if [ -n "$B64" ]; then printf "%s" "$B64" | tr -d "\n\r " | base64 -d > "$RUNNER_TEMP/eddy.keystore"; fi
 
       - name: Compilar APK
         env:
