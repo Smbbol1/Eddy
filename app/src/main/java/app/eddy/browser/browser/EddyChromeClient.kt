@@ -13,11 +13,15 @@ import app.eddy.browser.util.UrlUtils
 
 class EddyChromeClient(private val tab: BrowserTab, private val host: BrowserHost) : WebChromeClient() {
     private var geolocationOrigin: String? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val finishStuckLoad = Runnable { if (tab.isLoading) { tab.progress = 100; tab.isLoading = false; tab.publishBlocked() } }
 
     override fun onProgressChanged(view: WebView, newProgress: Int) {
         if (tab.error != null) return
+        handler.removeCallbacks(finishStuckLoad)
         tab.progress = newProgress
         tab.isLoading = newProgress < 100
+        if (newProgress in 65..99 || (newProgress < 100 && tab.painted)) handler.postDelayed(finishStuckLoad, 4500L)
         tab.publishBlocked()
     }
 
