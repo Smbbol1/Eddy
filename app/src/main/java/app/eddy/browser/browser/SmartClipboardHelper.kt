@@ -173,7 +173,7 @@ object SmartClipboardHelper {
             "const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;" +
             "const cur = el.value || '';" +
             "const endPos = el.selectionEnd ?? cur.length;" +
-            "const startPos = Math.max(0, endPos - " + prevPartialLen + ");" +
+            "const startPos = " + prevPartialLen + " > 0 ? Math.max(0, endPos - " + prevPartialLen + ") : (el.selectionStart ?? endPos);" +
             "const next = cur.slice(0, startPos) + txt + cur.slice(endPos);" +
             "if (setter) setter.call(el, next); else el.value = next;" +
             "el.selectionStart = el.selectionEnd = startPos + txt.length;" +
