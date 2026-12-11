@@ -160,6 +160,8 @@ class TabManager(
         tab.painted = false
         tab.leftHome = false
         val restored = state != null && view.restoreState(state) != null
+        if (restored) tab.painted = true
+        view.postDelayed({ tab.painted = true }, 900L)
         tab.canGoBack = view.canGoBack()
         tab.canGoForward = view.canGoForward()
         if (!restored && loadUrl && tab.url.isNotEmpty()) factory().load(tab, view, tab.url)
@@ -181,6 +183,7 @@ class TabManager(
             runCatching { view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
         }
         tab.leftHome = fromHome
+        view.postDelayed({ tab.painted = true }, 900L)
         factory().load(tab, view, url)
         requestPersist()
     }

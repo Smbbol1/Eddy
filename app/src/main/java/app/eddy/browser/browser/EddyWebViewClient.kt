@@ -183,6 +183,7 @@ class EddyWebViewClient(
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
         if (url.startsWith(ERROR_SCHEME)) return
+        tab.painted = true
         tab.url = url
         if (tab.error == null) tab.security = securityFor(url)
         syncNav(view)

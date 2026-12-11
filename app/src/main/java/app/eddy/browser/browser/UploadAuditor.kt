@@ -61,6 +61,11 @@ object UploadAuditor {
         }
     }
 
+    fun showCrashReport(report: String) {
+        lastReport = report
+        dialogVisible = true
+    }
+
     fun copyToClipboard(context: Context) {
         val cm = context.getSystemService(ClipboardManager::class.java)
         cm?.setPrimaryClip(ClipData.newPlainText("EddyUploadAudit", lastReport))
@@ -73,7 +78,7 @@ fun UploadAuditDialog() {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = { UploadAuditor.dialogVisible = false },
-        title = { Text("Auditor de adjuntos en vivo") },
+        title = { Text("Auditor interno del navegador") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Text(
