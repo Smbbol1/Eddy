@@ -22,24 +22,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Release signing reads keystore.properties (git-ignored). Without it, e.g. on CI, the release APK stays unsigned.
-    val keystoreProps = Properties().apply {
-        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
-    }
-    if (keystoreProps.isNotEmpty()) {
-        signingConfigs.create("release") {
-            storeFile = file(keystoreProps.getProperty("storeFile"))
-            storePassword = keystoreProps.getProperty("storePassword")
-            keyAlias = keystoreProps.getProperty("keyAlias")
-            keyPassword = keystoreProps.getProperty("keyPassword")
+    val envKs = System.getenv("KEYSTORE_FILE")
+    if (!envKs.isNullOrBlank()) {
+        signingConfigs.create("ciFixed") {
+            storeFile = file(envKs)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
 
     buildTypes {
-        // Debug builds use Android's debug key, so they get their own package instead of replacing the release install.
-        debug { applicationIdSuffix = ".debug" }
+        debug {
+            applicationIdSuffix = ".debug"
+            signingConfigs.findByName("ciFixed")?.let { signingConfig = it }
+        }
         release {
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            signingConfigs.findByName("ciFixed")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -40,7 +40,16 @@ jobs:
       - name: Dar permisos a gradlew
         run: chmod +x gradlew
 
+      - name: Preparar firma fija
+        if: ${{ secrets.EDDY_KEYSTORE_B64 != '' }}
+        run: echo "${{ secrets.EDDY_KEYSTORE_B64 }}" | base64 -d > $RUNNER_TEMP/eddy.keystore
+
       - name: Compilar APK
+        env:
+          KEYSTORE_FILE: ${{ secrets.EDDY_KEYSTORE_B64 != '' && format('{0}/eddy.keystore', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.EDDY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.EDDY_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.EDDY_KEY_PASSWORD }}
         run: |
           if [ "${{ github.event.inputs.build_type }}" = "release" ]; then
             ./gradlew assembleRelease --build-cache --parallel
