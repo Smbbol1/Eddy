@@ -73,8 +73,6 @@ fun rememberVoiceState(): VoiceState = remember { VoiceState() }
 @Composable
 fun VoiceInputButton(onText: (String) -> Unit, state: VoiceState = rememberVoiceState(), autoStart: Boolean = false, onAutoStarted: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val am = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager }
     // A package-manager query; the omnibox recomposes on every keystroke, so ask once.
     if (!remember { SpeechRecognizer.isRecognitionAvailable(context) }) return
 
@@ -241,6 +239,8 @@ fun ToolbarContinuousVoiceButton(
 ) {
     val context = LocalContext.current
     if (!remember { SpeechRecognizer.isRecognitionAvailable(context) }) return
+    val scope = rememberCoroutineScope()
+    val am = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager }
     val haptics = rememberHaptics()
     val locale = remember { java.util.Locale.getDefault().toLanguageTag() }
     val home = tab == null || tab.isHome
