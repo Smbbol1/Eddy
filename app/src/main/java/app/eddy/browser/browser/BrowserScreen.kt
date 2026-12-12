@@ -539,9 +539,6 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     tabWidthDp = settings.tabWidthDp,
                     onSelectTab = vm::selectTab,
                     onEditActiveTab = vm::startEditing,
-                    onEditActiveTab = vm::startEditing,
-                    onEditActiveTab = vm::startEditing,
-                    onEditActiveTab = vm::startEditing,
                     onCloseTab = vm::closeTab,
                     onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
                     onToggleTabLock = { target ->

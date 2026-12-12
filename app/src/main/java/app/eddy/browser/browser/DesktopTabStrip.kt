@@ -181,7 +181,6 @@ fun DesktopTabStrip(
                                 contentDescription = null,
                                 modifier = Modifier.size(iconSize)
                             )
-                        }
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Public,
@@ -189,6 +188,7 @@ fun DesktopTabStrip(
                                 tint = contentColor,
                                 modifier = Modifier.size(iconSize)
                             )
+                        }
                         }
                         Spacer(modifier = Modifier.width((4f * scale).dp))
                         val locked = isTabLocked(tab)
