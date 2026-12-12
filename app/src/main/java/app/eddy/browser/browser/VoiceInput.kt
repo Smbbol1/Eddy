@@ -73,6 +73,8 @@ fun rememberVoiceState(): VoiceState = remember { VoiceState() }
 @Composable
 fun VoiceInputButton(onText: (String) -> Unit, state: VoiceState = rememberVoiceState(), autoStart: Boolean = false, onAutoStarted: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val am = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager }
     // A package-manager query; the omnibox recomposes on every keystroke, so ask once.
     if (!remember { SpeechRecognizer.isRecognitionAvailable(context) }) return
 
@@ -274,6 +276,7 @@ fun ToolbarContinuousVoiceButton(
             runCatching { recognizer.destroy() }
         }
     }
+    DisposableEffect(active) { if (active) { runCatching { am?.adjustStreamVolume(1, -100, 0); am?.adjustStreamVolume(5, -100, 0) } }; onDispose { runCatching { am?.adjustStreamVolume(1, 100, 0); am?.adjustStreamVolume(5, 100, 0) } } }
     var blinkOn by remember { mutableStateOf(true) }
     LaunchedEffect(active) { if (!active) { blinkOn = true; return@LaunchedEffect }; while (active) { blinkOn = true; delay(420); blinkOn = false; delay(420) } }
     LaunchedEffect(tab?.id, tab?.url, home) { if (active) { active = false; partialLen = 0; runCatching { recognizer.cancel() } } }
@@ -309,10 +312,7 @@ fun ToolbarContinuousVoiceButton(
                     active = false
                     return
                 }
-                runCatching {
-                    recognizer.cancel()
-                    recognizer.startListening(buildIntent())
-                }
+                scope.launch { delay(350); if (active) runCatching { recognizer.cancel(); recognizer.startListening(buildIntent()) } }
             }
 
             override fun onReadyForSpeech(params: Bundle?) {}

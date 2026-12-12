@@ -27,7 +27,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -178,7 +180,7 @@ fun BrowserBar(
                     horizontalArrangement = Arrangement.spacedBy(iconGap),
                 ) {
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                        Modifier.weight(1f, fill = true).widthIn(min = (28f * scale2).coerceAtLeast(24f).dp).fillMaxHeight().clip(CircleShape)
                             .clickable(role = Role.Button, onClickLabel = str(R.string.edit_address), onClick = onEdit),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -200,6 +202,7 @@ fun BrowserBar(
                             }
                         }
                     }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(iconGap)) {
                     val canBack = tab != null && (tab.canGoBack || !tab.isHome)
                     val canForward = tab?.canGoForward == true
                     val canReload = tab != null && !home
@@ -333,6 +336,7 @@ fun BrowserBar(
                     TabCountButton(tabCount, tab?.incognito == true, scale2, onTabs)
                     Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.MoreVert, str(R.string.menu), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
+                    }
                     }
                 }
             }
