@@ -50,6 +50,7 @@ fun DesktopTabStrip(
     onToggleTabLock: (BrowserTab) -> Unit = {},
     isTabLocked: (BrowserTab) -> Boolean = { it.pinnedInRam },
     onMoveTab: (BrowserTab, BrowserTab) -> Unit = { _, _ -> },
+    onEditActiveTab: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -173,12 +174,14 @@ fun DesktopTabStrip(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val iconSize = (14f * scale).coerceAtLeast(2f).dp
+                        Box(modifier = Modifier.size((20f * scale).coerceAtLeast(2f).dp).clip(RoundedCornerShape((4f * scale).dp)).clickable { if (isSelected) onEditActiveTab() else onSelectTab(tab) }, contentAlignment = Alignment.Center) {
                         if (favicon != null) {
                             Image(
                                 bitmap = favicon!!.asImageBitmap(),
                                 contentDescription = null,
                                 modifier = Modifier.size(iconSize)
                             )
+                        }
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Public,
