@@ -16,7 +16,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -129,6 +139,8 @@ fun BrowserBar(
     onTurboClean: () -> Unit = {},
     numpadActive: Boolean = false,
     onToggleNumpad: () -> Unit = {},
+    onSwapToolbarIcons: (String, String) -> Unit = { _, _ -> },
+    onSwapToolbarIcons: (String, String) -> Unit = { _, _ -> },
     onOpenQuickPhrases: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
@@ -202,141 +214,74 @@ fun BrowserBar(
                             }
                         }
                     }
+                    val hapticsBar = LocalHapticFeedback.current
+                    var swapSourceId by remember { mutableStateOf<String?>(null) }
+                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu") }
+                    val orderedIds = remember(settings.toolbarIconOrder) {
+                        settings.toolbarIconOrder.filter { it in defaultIds } + defaultIds.filter { it !in settings.toolbarIconOrder }
+                    }
+                    @OptIn(ExperimentalFoundationApi::class)
+                    @Composable
+                    fun SwapSlot(id: String, enabled: Boolean = true, onTap: () -> Unit, content: @Composable () -> Unit) {
+                        val isSelected = swapSourceId == id
+                        val slotShape = RoundedCornerShape((6f * scale2).coerceAtLeast(2f).dp)
+                        Box(
+                            Modifier
+                                .size((26f * scale2).coerceAtLeast(4f).dp)
+                                .clip(slotShape)
+                                .then(if (isSelected) Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), slotShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) else Modifier)
+                                .combinedClickable(
+                                    onClick = {
+                                        val src = swapSourceId
+                                        if (src != null) {
+                                            if (src != id) onSwapToolbarIcons(src, id)
+                                            swapSourceId = null
+                                        } else if (enabled) {
+                                            onTap()
+                                        }
+                                    },
+                                    onLongClick = {
+                                        hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        swapSourceId = if (swapSourceId == id) null else id
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) { content() }
+                    }
+                    val hapticsBar = LocalHapticFeedback.current
+                    var swapSourceId by remember { mutableStateOf<String?>(null) }
+                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu") }
+                    val orderedIds = remember(settings.toolbarIconOrder) { settings.toolbarIconOrder.filter { it in defaultIds } + defaultIds.filter { it !in settings.toolbarIconOrder } }
+                    @OptIn(ExperimentalFoundationApi::class)
+                    @Composable
+                    fun SwapSlot(id: String, enabled: Boolean = true, onTap: () -> Unit, content: @Composable () -> Unit) {
+                        val isSel = swapSourceId == id
+                        val sh = RoundedCornerShape((6f * scale2).coerceAtLeast(2f).dp)
+                        Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clip(sh).then(if (isSel) Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), sh).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) else Modifier).combinedClickable(onClick = { val src = swapSourceId; if (src != null) { if (src != id) onSwapToolbarIcons(src, id); swapSourceId = null } else if (enabled) onTap() }, onLongClick = { hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress); swapSourceId = if (swapSourceId == id) null else id }), contentAlignment = Alignment.Center) { content() }
+                    }
                     Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(iconGap)) {
-                    val canBack = tab != null && (tab.canGoBack || !tab.isHome)
-                    val canForward = tab?.canGoForward == true
-                    val canReload = tab != null && !home
-                    val media3On = settings.media3BackgroundPlayer
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canReload, onClick = onStop),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Refresh,
-                            str(R.string.reload),
-                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (canReload) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onToggleMedia3),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            if (media3On) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff,
-                            "Reproductor Media3",
-                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (media3On) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canBack, onClick = onBack),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            str(R.string.back),
-                            Modifier.size((18f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (canBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = canForward, onClick = onForward),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            str(R.string.go),
-                            Modifier.size((18f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (canForward) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onCleanRam),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.CleaningServices,
-                            "Limpiar RAM",
-                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onTurboClean),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Bolt,
-                            "Turbo liberar memoria",
-                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
-                            tint = MaterialTheme.colorScheme.tertiary,
-                        )
-                    }
-                    if (settings.showNewTabButton) {
-                        Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onNewTab), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Add, str(R.string.new_tab), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
+                        val canBack = tab != null && (tab.canGoBack || !tab.isHome)
+                        val canForward = tab?.canGoForward == true
+                        val canReload = tab != null && !home
+                        val media3On = settings.media3BackgroundPlayer
+                        orderedIds.forEach { id ->
+                            when (id) {
+                                "reload" -> SwapSlot("reload", canReload, onStop) { Icon(Icons.Rounded.Refresh, str(R.string.reload), Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = if (canReload) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "media3" -> SwapSlot("media3", true, onToggleMedia3) { Icon(if (media3On) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff, "Reproductor Media3", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (media3On) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)) }
+                                "back" -> SwapSlot("back", canBack, onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), Modifier.size((18f * scale2).coerceAtLeast(2f).dp), tint = if (canBack) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "forward" -> SwapSlot("forward", canForward, onForward) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, str(R.string.go), Modifier.size((18f * scale2).coerceAtLeast(2f).dp), tint = if (canForward) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "clean_ram" -> SwapSlot("clean_ram", true, onCleanRam) { Icon(Icons.Rounded.CleaningServices, "Limpiar RAM", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = MaterialTheme.colorScheme.primary) }
+                                "turbo_clean" -> SwapSlot("turbo_clean", true, onTurboClean) { Icon(Icons.Rounded.Bolt, "Turbo liberar memoria", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = MaterialTheme.colorScheme.tertiary) }
+                                "new_tab" -> if (settings.showNewTabButton) SwapSlot("new_tab", true, onNewTab) { Icon(Icons.Rounded.Add, str(R.string.new_tab), Modifier.size((18f * scale2).coerceAtLeast(2f).dp)) }
+                                "paste" -> SwapSlot("paste", !home, { SmartClipboardHelper.pasteDirectToPage(context, tab, settings.pasteTxtThreshold) }) { Icon(Icons.Rounded.ContentPaste, "Pegar directamente", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "quick_phrases" -> SwapSlot("quick_phrases", !home, onOpenQuickPhrases) { Icon(Icons.Rounded.Check, "Escribir ok", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "numpad" -> SwapSlot("numpad", !home, onToggleNumpad) { Icon(Icons.Rounded.Tag, "Teclado numérico rápido", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = when { home -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f); numpadActive -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurface }) }
+                                "voice" -> SwapSlot("voice", true, {}) { ToolbarContinuousVoiceButton(tab = tab, scale = scale2, onInterceptTap = { val src = swapSourceId; if (src != null) { if (src != "voice") onSwapToolbarIcons(src, "voice"); swapSourceId = null; true } else false }, onLongPress = { hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress); swapSourceId = if (swapSourceId == "voice") null else "voice" }) }
+                                "send" -> SwapSlot("send", !home, { SmartClipboardHelper.triggerSubmitOnPage(tab) }) { Icon(Icons.AutoMirrored.Rounded.Send, "Enviar mensaje", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "tabs" -> SwapSlot("tabs", true, onTabs) { TabCountButton(tabCount, tab?.incognito == true, scale2, { val src = swapSourceId; if (src != null) { if (src != "tabs") onSwapToolbarIcons(src, "tabs"); swapSourceId = null } else onTabs() }) }
+                                "menu" -> SwapSlot("menu", true, onMenu) { Icon(Icons.Rounded.MoreVert, str(R.string.menu), Modifier.size((18f * scale2).coerceAtLeast(2f).dp)) }
+                            }
                         }
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
-                            SmartClipboardHelper.pasteDirectToPage(context, tab, settings.pasteTxtThreshold)
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.ContentPaste,
-                            "Pegar directamente",
-                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
-                            onOpenQuickPhrases()
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            "Escribir ok",
-                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home, onClick = onToggleNumpad),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Tag,
-                            "Teclado numérico rápido",
-                            Modifier.size((17f * scale2).coerceAtLeast(2f).dp),
-                            tint = when {
-                                home -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
-                                numpadActive -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                    }
-                    ToolbarContinuousVoiceButton(tab = tab, scale = scale2)
-                    Box(
-                        Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(enabled = !home) {
-                            SmartClipboardHelper.triggerSubmitOnPage(tab)
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Send,
-                            "Enviar mensaje",
-                            Modifier.size((16f * scale2).coerceAtLeast(2f).dp),
-                            tint = if (!home) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        )
-                    }
-                    TabCountButton(tabCount, tab?.incognito == true, scale2, onTabs)
-                    Box(Modifier.size((26f * scale2).coerceAtLeast(4f).dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.MoreVert, str(R.string.menu), Modifier.size((18f * scale2).coerceAtLeast(2f).dp))
-                    }
                     }
                 }
             }

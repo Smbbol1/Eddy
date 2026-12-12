@@ -79,6 +79,7 @@ data class Settings(
     val hiddenMenuItems: Set<String> = emptySet(),
     /** Menu item names in the order the user dragged them into; items missing from it keep their built-in place. */
     val menuOrder: List<String> = emptyList(),
+    val toolbarIconOrder: List<String> = emptyList(),
     val showBackButton: Boolean = true,
     val showNewTabButton: Boolean = true,
     val showBlockingBadge: Boolean = false,

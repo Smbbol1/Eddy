@@ -13,7 +13,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -233,9 +235,13 @@ fun Modifier.voiceTrace(state: VoiceState): Modifier {
 private const val MAX_BARS = 64
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 fun ToolbarContinuousVoiceButton(
     tab: BrowserTab?,
     scale: Float = 1f,
+    onInterceptTap: (() -> Boolean)? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     if (!remember { SpeechRecognizer.isRecognitionAvailable(context) }) return
@@ -361,7 +367,7 @@ fun ToolbarContinuousVoiceButton(
     Box(
         Modifier
             .sizeIn(minWidth = (26f * scale).coerceAtLeast(4f).dp, minHeight = (26f * scale).coerceAtLeast(4f).dp)
-            .clickable(enabled = !home, onClick = toggle),
+            .combinedClickable(onClick = { if (onInterceptTap?.invoke() != true && !home) toggle() }, onLongClick = onLongPress),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

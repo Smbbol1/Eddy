@@ -576,6 +576,13 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                 onTurboClean = vm::turboClean,
                 numpadActive = numpadActive,
                 onToggleNumpad = onToggleNumpad,
+                onSwapToolbarIcons = { idA, idB -> val base = listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu"); val cur = (settings.toolbarIconOrder.filter { it in base } + base.filter { it !in settings.toolbarIconOrder }).toMutableList(); val i = cur.indexOf(idA); val j = cur.indexOf(idB); if (i >= 0 && j >= 0 && i != j) { val t = cur[i]; cur[i] = cur[j]; cur[j] = t; vm.launchSettings { it.copy(toolbarIconOrder = cur) } } },
+                onSwapToolbarIcons = { idA, idB ->
+                    val base = listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu")
+                    val cur = (settings.toolbarIconOrder.filter { it in base } + base.filter { it !in settings.toolbarIconOrder }).toMutableList()
+                    val i = cur.indexOf(idA); val j = cur.indexOf(idB)
+                    if (i >= 0 && j >= 0 && i != j) { val t = cur[i]; cur[i] = cur[j]; cur[j] = t; vm.launchSettings { it.copy(toolbarIconOrder = cur) } }
+                },
                 onOpenQuickPhrases = onOpenQuickPhrases,
                 onEdit = vm::startEditing,
                 onExpand = vm::showChrome,

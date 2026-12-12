@@ -79,6 +79,8 @@ class SettingsStore(private val context: Context) {
         val palette = intPreferencesKey("palette")
         val hiddenMenuItems = stringPreferencesKey("hidden_menu_items")
         val menuOrder = stringPreferencesKey("menu_order")
+        val toolbarIconOrder = stringPreferencesKey("toolbar_icon_order")
+        val toolbarIconOrder = stringPreferencesKey("toolbar_icon_order")
         val showBackButton = booleanPreferencesKey("show_back_button")
         val showNewTabButton = booleanPreferencesKey("show_new_tab_button")
         val showBlockingBadge = booleanPreferencesKey("show_blocking_badge")
@@ -161,6 +163,8 @@ class SettingsStore(private val context: Context) {
             palette = this[K.palette] ?: d.palette,
             hiddenMenuItems = this[K.hiddenMenuItems].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
             menuOrder = this[K.menuOrder].orEmpty().split(',').filter { it.isNotEmpty() },
+            toolbarIconOrder = this[K.toolbarIconOrder].orEmpty().split(',').filter { it.isNotEmpty() },
+            toolbarIconOrder = this[K.toolbarIconOrder].orEmpty().split(',').filter { it.isNotEmpty() },
             showBackButton = this[K.showBackButton] ?: d.showBackButton,
             showNewTabButton = this[K.showNewTabButton] ?: d.showNewTabButton,
             showBlockingBadge = this[K.showBlockingBadge] ?: d.showBlockingBadge,
@@ -301,6 +305,8 @@ class SettingsStore(private val context: Context) {
         this[K.internalFileSheet] = s.internalFileSheet
         this[K.internalFileDrawer] = s.internalFileDrawer
         this[K.quickPhrases] = JSONArray(s.quickPhrases).toString()
+        this[K.toolbarIconOrder] = s.toolbarIconOrder.joinToString(",")
+        this[K.toolbarIconOrder] = s.toolbarIconOrder.joinToString(",")
     }
 
     companion object {
