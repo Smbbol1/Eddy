@@ -18,12 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -140,7 +135,6 @@ fun BrowserBar(
     numpadActive: Boolean = false,
     onToggleNumpad: () -> Unit = {},
     onSwapToolbarIcons: (String, String) -> Unit = { _, _ -> },
-    onSwapToolbarIcons: (String, String) -> Unit = { _, _ -> },
     onOpenQuickPhrases: () -> Unit = {},
     onEdit: () -> Unit,
     onExpand: () -> Unit,
@@ -213,40 +207,6 @@ fun BrowserBar(
                                 Icon(Icons.Rounded.Close, str(R.string.stop_loading), Modifier.size((16f * scale2).coerceAtLeast(2f).dp))
                             }
                         }
-                    }
-                    val hapticsBar = LocalHapticFeedback.current
-                    var swapSourceId by remember { mutableStateOf<String?>(null) }
-                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu") }
-                    val orderedIds = remember(settings.toolbarIconOrder) {
-                        settings.toolbarIconOrder.filter { it in defaultIds } + defaultIds.filter { it !in settings.toolbarIconOrder }
-                    }
-                    @OptIn(ExperimentalFoundationApi::class)
-                    @Composable
-                    fun SwapSlot(id: String, enabled: Boolean = true, onTap: () -> Unit, content: @Composable () -> Unit) {
-                        val isSelected = swapSourceId == id
-                        val slotShape = RoundedCornerShape((6f * scale2).coerceAtLeast(2f).dp)
-                        Box(
-                            Modifier
-                                .size((26f * scale2).coerceAtLeast(4f).dp)
-                                .clip(slotShape)
-                                .then(if (isSelected) Modifier.border(1.5.dp, androidx.compose.ui.graphics.Color(0xFFE53935), slotShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) else Modifier)
-                                .combinedClickable(
-                                    onClick = {
-                                        val src = swapSourceId
-                                        if (src != null) {
-                                            if (src != id) onSwapToolbarIcons(src, id)
-                                            swapSourceId = null
-                                        } else if (enabled) {
-                                            onTap()
-                                        }
-                                    },
-                                    onLongClick = {
-                                        hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        swapSourceId = if (swapSourceId == id) null else id
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) { content() }
                     }
                     val hapticsBar = LocalHapticFeedback.current
                     var swapSourceId by remember { mutableStateOf<String?>(null) }
