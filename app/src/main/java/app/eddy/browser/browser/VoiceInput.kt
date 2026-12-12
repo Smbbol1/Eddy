@@ -234,7 +234,6 @@ fun Modifier.voiceTrace(state: VoiceState): Modifier {
 
 private const val MAX_BARS = 64
 
-@Composable
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToolbarContinuousVoiceButton(
