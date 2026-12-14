@@ -68,6 +68,7 @@ data class Settings(
     val media3Youtube: Boolean = false,
     val youtubeBackgroundAudio: Boolean = false,
     val batteryOptimization: Boolean = true,
+    val braveBalanceLevel: Int = 1,
     val fastMediaStartup: Boolean = true,
     val fastCacheOptimization: Boolean = true,
     val internalFileSheet: Boolean = true,

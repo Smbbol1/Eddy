@@ -143,6 +143,7 @@ class SettingsStore(private val context: Context) {
         val media3Youtube = booleanPreferencesKey("media3_youtube")
         val youtubeBackgroundAudio = booleanPreferencesKey("youtube_background_audio")
         val batteryOptimization = booleanPreferencesKey("battery_optimization")
+        val braveBalanceLevel = intPreferencesKey("brave_balance_level")
         val fastMediaStartup = booleanPreferencesKey("fast_media_startup")
         val fastCacheOptimization = booleanPreferencesKey("fast_cache_optimization")
         val internalFileSheet = booleanPreferencesKey("internal_file_sheet")
@@ -223,6 +224,7 @@ class SettingsStore(private val context: Context) {
             media3Youtube = this[K.media3Youtube] ?: d.media3Youtube,
             youtubeBackgroundAudio = this[K.youtubeBackgroundAudio] ?: d.youtubeBackgroundAudio,
             batteryOptimization = this[K.batteryOptimization] ?: d.batteryOptimization,
+            braveBalanceLevel = (this[K.braveBalanceLevel] ?: d.braveBalanceLevel).coerceIn(1, 3),
             fastMediaStartup = this[K.fastMediaStartup] ?: d.fastMediaStartup,
             fastCacheOptimization = this[K.fastCacheOptimization] ?: d.fastCacheOptimization,
             internalFileSheet = this[K.internalFileSheet] ?: d.internalFileSheet,
@@ -298,6 +300,7 @@ class SettingsStore(private val context: Context) {
         this[K.media3Youtube] = s.media3Youtube
         this[K.youtubeBackgroundAudio] = s.youtubeBackgroundAudio
         this[K.batteryOptimization] = s.batteryOptimization
+        this[K.braveBalanceLevel] = s.braveBalanceLevel
         this[K.fastMediaStartup] = s.fastMediaStartup
         this[K.fastCacheOptimization] = s.fastCacheOptimization
         this[K.internalFileSheet] = s.internalFileSheet

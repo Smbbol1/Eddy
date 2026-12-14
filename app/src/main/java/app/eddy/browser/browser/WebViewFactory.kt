@@ -241,7 +241,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
     private fun applyAiKeepAlive(view: EddyWebView, url: String, tab: BrowserTab? = null) {
         val h = UrlUtils.host(url).lowercase()
         val domainAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
-        val isAi = when {
+        val isAi = if (host.settings.braveBalanceLevel >= 3) false else when {
             tab?.pinnedInRam == true -> true
             tab?.unpinnedManually == true -> false
             else -> domainAi

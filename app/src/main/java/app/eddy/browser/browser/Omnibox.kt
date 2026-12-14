@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HeadsetOff
@@ -132,6 +133,7 @@ fun BrowserBar(
     onForward: () -> Unit = {},
     onCleanRam: () -> Unit = {},
     onTurboClean: () -> Unit = {},
+    onToggleBraveMode: () -> Unit = {},
     numpadActive: Boolean = false,
     onToggleNumpad: () -> Unit = {},
     onSwapToolbarIcons: (String, String) -> Unit = { _, _ -> },
@@ -210,7 +212,7 @@ fun BrowserBar(
                     }
                     val hapticsBar = LocalHapticFeedback.current
                     var swapSourceId by remember { mutableStateOf<String?>(null) }
-                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","tabs","menu") }
+                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","turbo_clean","new_tab","paste","quick_phrases","numpad","voice","send","brave_c1","tabs","menu") }
                     val orderedIds = remember(settings.toolbarIconOrder) { settings.toolbarIconOrder.filter { it in defaultIds } + defaultIds.filter { it !in settings.toolbarIconOrder } }
                     @OptIn(ExperimentalFoundationApi::class)
                     @Composable
@@ -238,6 +240,7 @@ fun BrowserBar(
                                 "numpad" -> SwapSlot("numpad", !home, onToggleNumpad) { Icon(Icons.Rounded.Tag, "Teclado numérico rápido", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = when { home -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f); numpadActive -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurface }) }
                                 "voice" -> SwapSlot("voice", true, {}) { ToolbarContinuousVoiceButton(tab = tab, scale = scale2, onInterceptTap = { val src = swapSourceId; if (src != null) { if (src != "voice") onSwapToolbarIcons(src, "voice"); swapSourceId = null; true } else false }, onLongPress = { hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress); swapSourceId = if (swapSourceId == "voice") null else "voice" }) }
                                 "send" -> SwapSlot("send", !home, { SmartClipboardHelper.triggerSubmitOnPage(tab) }) { Icon(Icons.AutoMirrored.Rounded.Send, "Enviar mensaje", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "brave_c1" -> SwapSlot("brave_c1", true, onToggleBraveMode) { val lvl = settings.braveBalanceLevel; val c = when (lvl) { 2 -> androidx.compose.ui.graphics.Color(0xFFFFB300); 3 -> androidx.compose.ui.graphics.Color(0xFF4CAF50); else -> androidx.compose.ui.graphics.Color.White }; Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Eco, "Modo equilibrio c1", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = c); Text(lvl.toString(), fontSize = (8.5f * scale2).coerceAtLeast(2f).sp, fontWeight = FontWeight.Black, color = androidx.compose.ui.graphics.Color.Black, modifier = Modifier.background(c, CircleShape).padding(horizontal = 2.dp)) } }
                                 "tabs" -> SwapSlot("tabs", true, onTabs) { TabCountButton(tabCount, tab?.incognito == true, scale2, { val src = swapSourceId; if (src != null) { if (src != "tabs") onSwapToolbarIcons(src, "tabs"); swapSourceId = null } else onTabs() }) }
                                 "menu" -> SwapSlot("menu", true, onMenu) { Icon(Icons.Rounded.MoreVert, str(R.string.menu), Modifier.size((18f * scale2).coerceAtLeast(2f).dp)) }
                             }

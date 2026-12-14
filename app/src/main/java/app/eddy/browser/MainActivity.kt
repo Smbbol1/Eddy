@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity() {
         // pauseTimers is process-wide: reopening on a home or dormant tab cannot resume it.
         // Pause only this view, and keep background playback running.
         val activeView = vm.tabs.selected?.webView
-        if (!MediaService.isPlaying(this) && activeView?.keepVisibleInBg != true) activeView?.onPause()
+        val lvl = vm.settings.braveBalanceLevel; if (!MediaService.isPlaying(this) && (lvl >= 2 || activeView?.keepVisibleInBg != true)) { if (lvl >= 2) vm.tabs.tabs.forEach { it.webView?.onPause() } else activeView?.onPause() }
         if (!isChangingConfigurations) AppIcon.applyPending(this)
     }
 
@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
     // Started while still in the foreground: Android refuses a foreground-service start once the app is backgrounded.
     override fun onPause() {
         super.onPause()
-        if (!pipClosedPending && MediaService.isPlaying(this)) MediaService.start(this) else if (!pipClosedPending && vm.tabs.hasProtectedAiTab()) MediaService.startForAiKeepAlive(this)
+        if (!pipClosedPending && MediaService.isPlaying(this)) MediaService.start(this) else if (!pipClosedPending && vm.settings.braveBalanceLevel < 2 && vm.tabs.hasProtectedAiTab()) MediaService.startForAiKeepAlive(this)
     }
 
     override fun onDestroy() {

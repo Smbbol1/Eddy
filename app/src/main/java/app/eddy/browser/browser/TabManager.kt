@@ -91,6 +91,7 @@ class TabManager(
     }
 
     fun isProtectedAiTab(tab: BrowserTab): Boolean {
+        if (settings().braveBalanceLevel >= 2) return false
         if (tab.pinnedInRam) return true
         if (tab.unpinnedManually) return false
         val h = app.eddy.browser.util.UrlUtils.host(tab.url).lowercase()

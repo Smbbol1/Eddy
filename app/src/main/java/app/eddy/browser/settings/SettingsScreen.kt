@@ -608,6 +608,8 @@ private fun PersonalSettings(vm: BrowserViewModel, s: Settings) {
         )
     }
     SettingsGroup("Rendimiento y batería") {
+        ChoiceRow("Nivel de equilibrio c1 (Hoja)", listOf(1, 2, 3), s.braveBalanceLevel, { "Nivel " + it }, { v -> vm.launchSettings { it.copy(braveBalanceLevel = v) } })
+        GroupDivider()
         SwitchRow(
             "Ahorro de batería en pestañas y scripts",
             s.batteryOptimization,
