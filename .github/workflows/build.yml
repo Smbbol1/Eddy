@@ -42,15 +42,15 @@ jobs:
 
       - name: Preparar firma fija
         env:
-          B64: ${{ secrets.EDDY_KEYSTORE_B64 }}
-        run: if [ -n "$B64" ]; then printf "%s" "$B64" | tr -d "\n\r " | base64 -d > "$RUNNER_TEMP/eddy.keystore"; fi
+          B64: ${{ secrets.APP_KEYSTORE_B64 }}
+        run: if [ -n "$B64" ]; then printf "%s" "$B64" | tr -d "\n\r " | base64 -d > "$RUNNER_TEMP/master.keystore"; fi
 
       - name: Compilar APK
         env:
-          KEYSTORE_FILE: ${{ runner.temp }}/eddy.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.EDDY_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.EDDY_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.EDDY_KEY_PASSWORD }}
+          KEYSTORE_FILE: ${{ runner.temp }}/master.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
         run: |
           if [ "${{ github.event.inputs.build_type }}" = "release" ]; then
             ./gradlew assembleRelease --build-cache --parallel
