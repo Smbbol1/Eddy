@@ -144,10 +144,10 @@ fun BrowserRoot(vm: BrowserViewModel) {
     val incognito = vm.incognitoShown
 
     // Incognito content stays out of screenshots and the recents thumbnail while an incognito tab is on screen.
-    val context = LocalContext.current
+    val ctx = LocalContext.current
     // Keyed on the screen too: the passwords screen clears the same flag when it closes, so re-apply it there.
     DisposableEffect(incognito, vm.screen) {
-        val window = (context as? Activity)?.window
+        val window = (ctx as? Activity)?.window
         if (incognito) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onDispose { if (incognito) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
