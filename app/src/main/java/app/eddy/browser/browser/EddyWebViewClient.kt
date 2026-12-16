@@ -245,7 +245,8 @@ class EddyWebViewClient(
         val reqUrl = request.url.toString()
         val reqHost = request.url.host?.lowercase()
         val pageHost = tab.pageHost
-        if (!request.isForMainFrame && (tab.blockingActive || tab.trackerBlockingActive) && reqHost != null) {
+        val isAiPage = pageHost.isNotEmpty() && AI_SAFE_HOSTS.any { d -> pageHost == d || pageHost.endsWith("." + d) }
+        if (!isAiPage && !request.isForMainFrame && (tab.blockingActive || tab.trackerBlockingActive) && reqHost != null) {
             if (host.blocker.isRequestBlocked(reqUrl, reqHost, pageHost, tab.blockingActive, tab.trackerBlockingActive)) {
                 tab.blockedRaw++
                 host.blocker.blockedTotal.incrementAndGet()
@@ -323,6 +324,7 @@ class EddyWebViewClient(
 
     private companion object {
         const val ERROR_SCHEME = "chrome-error://"
+        val AI_SAFE_HOSTS = setOf("google.com", "https://google.com", "https://google.com", "chatgpt.com", "openai.com", "claude.ai", "anthropic.com", "deepseek.com", "perplexity.ai", "grok.com", "x.com", "microsoft.com", "qwen.ai", "mistral.ai", "kimi.com", "poe.com")
         val NON_MEDIA_HOSTS = setOf(
             "google.com", "gstatic.com", "googleapis.com", "googleusercontent.com",
             "chatgpt.com", "openai.com", "claude.ai", "anthropic.com",

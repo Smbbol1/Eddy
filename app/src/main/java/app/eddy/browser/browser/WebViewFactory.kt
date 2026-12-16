@@ -241,7 +241,7 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
     private fun applyAiKeepAlive(view: EddyWebView, url: String, tab: BrowserTab? = null) {
         val h = UrlUtils.host(url).lowercase()
         val domainAi = h.isNotEmpty() && AI_DOMAINS.any { d -> h == d || h.endsWith(".$d") }
-        val isAi = if (host.settings.braveBalanceLevel >= 3) false else when {
+        val isAi = when {
             tab?.pinnedInRam == true -> true
             tab?.unpinnedManually == true -> false
             else -> domainAi
@@ -458,8 +458,8 @@ class WebViewFactory(private val appContext: Context, private val host: BrowserH
                 "document.querySelectorAll('video,audio').forEach(function(m){m.playbackRate=r});" +
                 "for(var i=0;i<frames.length;i++)frames[i].postMessage({eddySpeed:r},'*')})"
         private val AI_DOMAINS = setOf(
-            "https://google.com", "https://google.com",
-            "chatgpt.com", "openai.com",
+            "google.com", "https://google.com", "https://google.com",
+            "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",
             "claude.ai", "anthropic.com", "deepseek.com", "grok.com", "x.com",
             "https://microsoft.com", "microsoft.com", "m365.cloud.microsoft", "perplexity.ai",
             "qwen.ai", "chat.qwen.ai", "chat.mistral.ai", "mistral.ai",
