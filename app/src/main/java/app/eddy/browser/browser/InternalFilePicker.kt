@@ -106,7 +106,7 @@ class InternalFileRequest(
 private data class QuickPhoto(val id: Long, val uri: Uri, val name: String)
 private data class QuickFile(val file: File, val uri: Uri, val name: String, val isDir: Boolean, val sizeBytes: Long, val modifiedMs: Long)
 
-private suspend fun loadRecentPhotos(context: Context, limit: Int = 60): List<QuickPhoto> = withContext(Dispatchers.IO) {
+private suspend fun loadRecentPhotos(context: Context, limit: Int = 30): List<QuickPhoto> = withContext(Dispatchers.IO) {
     val result = mutableListOf<QuickPhoto>()
     val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME)
     runCatching {
@@ -199,6 +199,10 @@ private fun InternalFilePickerContent(
     var isSubmitting by remember { mutableStateOf(false) }
 
     fun stageForWebView(uri: Uri, log: MutableList<String>): Uri? {
+        if (uri.scheme == "content") {
+            log += "Entrega directa instantanea: $uri"
+            return uri
+        }
         val name = UploadAuditor.queryDisplayName(context, uri)
         val mime = context.contentResolver.getType(uri) ?: "desconocido"
         log += "URI origen: $uri | Nombre: $name | MIME: $mime"
@@ -292,7 +296,7 @@ private fun InternalFilePickerContent(
                         items(photos, key = { it.id }) { photo ->
                             val isSelected = photo.uri in selectedUris
                             val thumb by produceState<Bitmap?>(null, photo.id) {
-                                value = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(photo.uri, Size(200, 200), null) }.getOrNull() }
+                                value = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(photo.uri, Size(128, 128), null) }.getOrNull() }
                             }
                             Box(
                                 modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)

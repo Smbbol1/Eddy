@@ -212,7 +212,7 @@ fun BrowserBar(
                     }
                     val hapticsBar = LocalHapticFeedback.current
                     var swapSourceId by remember { mutableStateOf<String?>(null) }
-                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","paste","quick_phrases","numpad","voice","send","brave_c1","tabs","menu") }
+                    val defaultIds = remember { listOf("reload","media3","back","forward","clean_ram","paste","copy","quick_phrases","numpad","voice","send","brave_c1","tabs","menu") }
                     val orderedIds = remember(settings.toolbarIconOrder) { settings.toolbarIconOrder.filter { it in defaultIds } + defaultIds.filter { it !in settings.toolbarIconOrder } }
                     @OptIn(ExperimentalFoundationApi::class)
                     @Composable
@@ -235,6 +235,7 @@ fun BrowserBar(
                                 "forward" -> SwapSlot("forward", canForward, onForward) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, str(R.string.go), Modifier.size((18f * scale2).coerceAtLeast(2f).dp), tint = if (canForward) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
                                 "clean_ram" -> SwapSlot("clean_ram", true, { onCleanRam(); onTurboClean() }) { Icon(Icons.Rounded.CleaningServices, "Limpiar RAM y Turbo", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = MaterialTheme.colorScheme.primary) }
                                 "paste" -> SwapSlot("paste", !home, { SmartClipboardHelper.pasteDirectToPage(context, tab, settings.pasteTxtThreshold) }) { Icon(Icons.Rounded.ContentPaste, "Pegar directamente", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
+                                "copy" -> SwapSlot("copy", !home, { SmartClipboardHelper.copyFromPage(context, tab) }) { Icon(Icons.Rounded.ContentCopy, "Copiar", Modifier.size((16f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
                                 "quick_phrases" -> SwapSlot("quick_phrases", !home, onOpenQuickPhrases) { Icon(Icons.Rounded.Check, "Escribir ok", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = if (!home) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)) }
                                 "numpad" -> SwapSlot("numpad", !home, onToggleNumpad) { Icon(Icons.Rounded.Tag, "Teclado numérico rápido", Modifier.size((17f * scale2).coerceAtLeast(2f).dp), tint = when { home -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f); numpadActive -> MaterialTheme.colorScheme.primary; else -> MaterialTheme.colorScheme.onSurface }) }
                                 "voice" -> SwapSlot("voice", true, {}) { ToolbarContinuousVoiceButton(tab = tab, scale = scale2, onInterceptTap = { val src = swapSourceId; if (src != null) { if (src != "voice") onSwapToolbarIcons(src, "voice"); swapSourceId = null; true } else false }, onLongPress = { hapticsBar.performHapticFeedback(HapticFeedbackType.LongPress); swapSourceId = if (swapSourceId == "voice") null else "voice" }) }

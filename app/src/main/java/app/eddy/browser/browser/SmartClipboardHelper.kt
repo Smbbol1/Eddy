@@ -98,6 +98,21 @@ object SmartClipboardHelper {
         web.evaluateJavascript(js, null)
     }
 
+    fun copyFromPage(context: Context, tab: BrowserTab?) {
+        val web = tab?.webView
+        if (web == null || tab.isHome) { Toast.makeText(context, "Abre una pagina para copiar", Toast.LENGTH_SHORT).show(); return }
+        val js = "(function(){var s=window.getSelection?window.getSelection().toString():"+chr(39)+chr(39)+";if(s&&s.trim().length>0)return s;var e=document.activeElement;if(e&&(e.tagName==="+chr(39)+"TEXTAREA"+chr(39)+"||e.tagName==="+chr(39)+"INPUT"+chr(39)+")&&e.value)return e.value;if(e&&e.isContentEditable&&e.innerText)return e.innerText;return location.href;})()"
+        web.evaluateJavascript(js) { res ->
+            val raw = res?.trim()?.removeSurrounding("\"") ?: ""
+            val unesc = raw.replace("\\n", "\n").replace("\\t", "\t").replace("\\\"", "\"").replace("\\\\", "\\")
+            if (unesc.isNotEmpty() && unesc != "null") {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("eddy_copy", unesc))
+                Toast.makeText(context, "Copiado", Toast.LENGTH_SHORT).show()
+            } else { Toast.makeText(context, "Nada para copiar", Toast.LENGTH_SHORT).show() }
+        }
+    }
+
     fun pasteDirectToPage(context: Context, tab: BrowserTab?, txtThreshold: Int) {
         val web = tab?.webView
         if (web == null || tab.isHome) {
