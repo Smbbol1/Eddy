@@ -200,6 +200,24 @@ private fun InternalFilePickerContent(
 
     fun stageForWebView(uri: Uri, log: MutableList<String>): Uri? {
         if (uri.scheme == "content") {
+            val mime = context.contentResolver.getType(uri) ?: ""
+            val size = runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L }.getOrDefault(0L)
+            if (mime.startsWith("image/") && size > 700_000L) {
+                val fast = runCatching {
+                    val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+                    var sample = 1
+                    while (opts.outWidth / sample > 1600 || opts.outHeight / sample > 1600) sample *= 2
+                    val dec = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                    val bmp = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, dec) } ?: return@runCatching null
+                    val dir = File(context.cacheDir, "upload").apply { mkdirs() }
+                    val out = File(dir, "fast_" + System.currentTimeMillis() + ".jpg")
+                    out.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+                    bmp.recycle()
+                    FileProvider.getUriForFile(context, context.packageName + ".files", out)
+                }.getOrNull()
+                if (fast != null) { log += "Captura optimizada rapida: $fast"; return fast }
+            }
             log += "Entrega directa instantanea: $uri"
             return uri
         }

@@ -1158,7 +1158,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     override fun requestFileChooser(callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
         val s = settings
-        if ((s.internalFileSheet || s.internalFileDrawer) && !params.isCaptureEnabled) {
+        if (s.internalFileSheet || s.internalFileDrawer) {
             internalFileRequest?.callback?.onReceiveValue(null)
             internalFileRequest = InternalFileRequest(callback, params, useDrawer = s.internalFileDrawer)
             return true
