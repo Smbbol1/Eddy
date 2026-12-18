@@ -38,8 +38,11 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
     var xPx by remember(tab.id) { mutableFloatStateOf(((maxW - wPx) / 2f).coerceAtLeast(16f)) }
     var yPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.14f).coerceAtLeast(48f)) }
     LaunchedEffect(tab.id) {
-        if (tab.webView == null) vm.tabs.ensureWebView(tab)
-        tab.webView?.onResume()
+        val w = vm.tabs.ensureWebView(tab)
+        w.onResume()
+        if (w.url.isNullOrBlank() && tab.url.isNotBlank() && tab.url != "about:blank") {
+            w.loadUrl(tab.url)
+        }
     }
     DisposableEffect(tab.id) {
         onDispose { if (vm.tabs.selectedId != tab.id) tab.webView?.onPause() }
@@ -70,7 +73,7 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { tab.webView?.reload() }, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = { val w = tab.webView; if (w != null) { w.onResume(); if (w.url.isNullOrBlank() && tab.url.isNotBlank()) w.loadUrl(tab.url) else w.reload() } }, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Default.Refresh, contentDescription = "Actualizar", modifier = Modifier.size(15.dp))
                 }
                 Spacer(Modifier.width(4.dp))
