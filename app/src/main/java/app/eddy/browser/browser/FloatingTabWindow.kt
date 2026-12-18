@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -69,6 +70,10 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = { tab.webView?.reload() }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar", modifier = Modifier.size(15.dp))
+                }
+                Spacer(Modifier.width(4.dp))
                 Text(
                     text = tab.displayTitle("Pestana flotante"),
                     style = MaterialTheme.typography.labelMedium,
