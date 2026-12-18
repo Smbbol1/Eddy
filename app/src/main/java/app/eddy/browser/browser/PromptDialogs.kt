@@ -1,5 +1,13 @@
 package app.eddy.browser.browser
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.eddy.browser.R
 import app.eddy.browser.util.str
 import androidx.compose.foundation.layout.Column
@@ -34,6 +42,51 @@ fun PromptHost(vm: BrowserViewModel) {
             confirmButton = { TextButton(onClick = { vm.answerExternal(p, true) }) { Text(str(R.string.open)) } },
             dismissButton = { TextButton(onClick = { vm.answerExternal(p, false) }) { Text(str(R.string.stay_here)) } },
         )
+        is Prompt.ConfirmDownload -> {
+            var name by remember(p) { mutableStateOf(p.fileName) }
+            var skipNext by remember(p) { mutableStateOf(false) }
+            AlertDialog(
+                onDismissRequest = { vm.answerConfirmDownload(p, null, false) },
+                title = {
+                    Column {
+                        Text(if (p.alreadyExists) "¿Deseas volver a descargar el archivo?" else "¿Descargar archivo?")
+                        if (p.alreadyExists) {
+                            Spacer(Modifier.height(4.dp))
+                            Text("Ya existe el nombre del archivo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            singleLine = true,
+                            leadingIcon = { Icon(Icons.Rounded.InsertDriveFile, null) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(p.folderLabel, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = skipNext, onCheckedChange = { skipNext = it })
+                            Text("No volver a mostrar", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { vm.answerConfirmDownload(p, name.trim().ifEmpty { p.fileName }, skipNext) }) {
+                        Text(str(R.string.download))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.answerConfirmDownload(p, null, false) }) {
+                        Text(str(R.string.cancel))
+                    }
+                }
+            )
+        }
         is Prompt.RiskyDownload -> AlertDialog(
             onDismissRequest = { vm.answerRiskyDownload(p, false) },
             title = { Text(str(R.string.download_this_file)) },

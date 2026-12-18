@@ -1310,7 +1310,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
      * address and would fetch it again when restored. Put the tab back on the page it shows, or drop it if it shows none.
      */
     private fun releaseDownloadTab(tab: BrowserTab, url: String) {
-        if (tab.url != url) return
+        val blankOrRedirect = tab.url == url || tab.url.isBlank() || tab.url == "about:blank" || (tab.webView?.copyBackForwardList()?.size ?: 0) <= 1
+        if (!blankOrRedirect) return
         val shown = tab.webView?.copyBackForwardList()?.currentItem
         // Closing the last incognito tab ends the session, which would cancel this download.
         val lastPrivate = tab.incognito && tabs.tabs.count { it.incognito } == 1

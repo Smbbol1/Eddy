@@ -42,6 +42,13 @@ sealed interface Prompt {
     class Paste(val host: String, val reply: JavaScriptReplyProxy) : Prompt
 
     /** A download of an executable or installer type, which the user confirms before it starts. */
+    class ConfirmDownload(
+        val fileName: String,
+        val alreadyExists: Boolean,
+        val folderLabel: String,
+        val onConfirm: (String) -> Unit
+    ) : Prompt
+
     class RiskyDownload(val fileName: String, val sourceHost: String, val insecure: Boolean, val start: () -> Unit) : Prompt
 }
 
