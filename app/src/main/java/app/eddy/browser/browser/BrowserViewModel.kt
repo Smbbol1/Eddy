@@ -1242,9 +1242,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         releaseDownloadTab(tab, url)
         val rawName = DownloadNames.forDownload(url, contentDisposition, mime)
         val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-        val sub = if (settings().downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER) java.io.File(dir, "Eddy") else dir
+        val isEddyDir = settings.value.downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER
+        val sub = if (isEddyDir) java.io.File(dir, "Eddy") else dir
         val exists = java.io.File(sub, rawName).exists()
-        val folderLabel = if (settings().downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER) "Downloads/Eddy" else "Descargas"
+        val folderLabel = if (isEddyDir) "Downloads/Eddy" else "Descargas"
         if (skipDownloadDialog && !DownloadNames.isExecutable(rawName)) {
             startDownloadNow(tab, url, userAgent, contentDisposition, mime, length)
             return
@@ -1261,6 +1262,33 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
             if (skipNext) skipDownloadDialog = true
             prompt.onConfirm(chosenName)
         }
+    }
+
+    override fun onClipboardRead(tab: BrowserTab, origin: String, reply: JavaScriptReplyProxy) {
+        val tapped = tab.webView?.let { android.os.SystemClock.uptimeMillis() - it.lastInteraction < 5_000 } == true
+        if (tab.id != tabs.selectedId || !tapped || prompts.any { it is Prompt.Paste } || (!origin.startsWith("http://") && !origin.startsWith("https://"))) {
+            reply.postMessage("{\"ok\":false}")
+            return
+        }
+        prompts.add(Prompt.Paste(UrlUtils.displayHost(origin), reply))
+    }
+
+    override fun onClipboardWrite(tab: BrowserTab, text: String, reply: JavaScriptReplyProxy) {
+        if (tab.id != tabs.selectedId) {
+            reply.postMessage("{\"ok\":false}")
+            return
+        }
+        val cm = app.getSystemService(ClipboardManager::class.java)
+        cm?.setPrimaryClip(android.content.ClipData.newPlainText("Eddy", text))
+        reply.postMessage("{\"ok\":true}")
+    }
+
+    fun answerPaste(prompt: Prompt.Paste, allow: Boolean) {
+        prompts.remove(prompt)
+        val cm = app.getSystemService(ClipboardManager::class.java)
+        val text = if (allow) runCatching { cm?.primaryClip?.getItemAt(0)?.coerceToText(app)?.toString() }.getOrNull()?.orEmpty() else null
+        val json = if (text != null) JSONObject().put("ok", true).put("text", text) else JSONObject().put("ok", false)
+        runCatching { prompt.reply.postMessage(json.toString()) }
     }
 
     fun answerRiskyDownload(prompt: Prompt.RiskyDownload, download: Boolean) {
