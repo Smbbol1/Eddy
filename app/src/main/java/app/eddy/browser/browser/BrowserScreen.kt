@@ -305,7 +305,16 @@ fun BrowserRoot(vm: BrowserViewModel) {
                     }
                 }
 
-                PromptHost(vm)
+                val floatTab = vm.tabs.tabs.firstOrNull { it.id == vm.floatingTabId }
+        if (floatTab != null) {
+            FloatingTabWindow(
+                vm = vm,
+                tab = floatTab,
+                onClose = { vm.floatingTabId = null; vm.tabs.protectedFloatId = null },
+                onExpand = { vm.selectTab(floatTab); vm.floatingTabId = null; vm.tabs.protectedFloatId = null }
+            )
+        }
+        PromptHost(vm)
                 InternalFilePickerHost(
                     request = vm.internalFileRequest,
                     onDismiss = { vm.internalFileRequest = null },
@@ -548,6 +557,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     },
                     isTabLocked = { target -> vm.tabs.isProtectedAiTab(target) },
                     onMoveTab = vm.tabs::move,
+                    onFloatTab = { t -> vm.floatingTabId = t.id; vm.tabs.protectedFloatId = t.id },
                 )
             }
         }

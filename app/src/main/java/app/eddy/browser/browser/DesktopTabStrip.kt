@@ -27,6 +27,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Alignment
@@ -50,6 +53,7 @@ fun DesktopTabStrip(
     onToggleTabLock: (BrowserTab) -> Unit = {},
     isTabLocked: (BrowserTab) -> Boolean = { it.pinnedInRam },
     onMoveTab: (BrowserTab, BrowserTab) -> Unit = { _, _ -> },
+    onFloatTab: (BrowserTab) -> Unit = {},
     onEditActiveTab: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -122,7 +126,8 @@ fun DesktopTabStrip(
                             .fillMaxHeight()
                             .clip(tabShape)
                             .background(bgColor)
-                            .pointerInput(tab.id) {
+                            .pointerInput(tab.id) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); val h = withTimeoutOrNull(3000L) { while (true) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == d.id }; if (c == null || !c.pressed || (c.position - d.position).getDistance() > 24f) return@withTimeoutOrNull false } }; if (h == null) onFloatTab(tab) } }
+                                .pointerInput(tab.id) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {
                                         draggedTabId = tab.id

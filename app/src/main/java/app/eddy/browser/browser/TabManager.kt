@@ -47,6 +47,7 @@ class TabManager(
     private val onPrivateSessionEnd: () -> Unit = {},
     private val onClosed: (BrowserTab) -> Unit = {},
 ) {
+    var protectedFloatId: String? = null
     val tabs = mutableStateListOf<BrowserTab>()
     var selectedId by mutableStateOf<String?>(null)
         private set
@@ -91,8 +92,8 @@ class TabManager(
     }
 
     fun isProtectedAiTab(tab: BrowserTab): Boolean {
-        if (settings().braveBalanceLevel >= 2) return false
         if (tab.pinnedInRam) return true
+        if (settings().braveBalanceLevel >= 2) return false
         if (tab.unpinnedManually) return false
         val h = app.eddy.browser.util.UrlUtils.host(tab.url).lowercase()
         if (h.isEmpty()) return false
@@ -340,7 +341,7 @@ class TabManager(
     // ---- memory ---------------------------------------------------------------------------
 
     fun evictInactive(keep: Int) {
-        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia && !isYoutubeBgTab(it) && !isProtectedAiTab(it) }
+        tabs.filter { it.webView != null && it.id != selectedId && !it.keepAliveForMedia && !isYoutubeBgTab(it) && !isProtectedAiTab(it) && it.id != protectedFloatId }
             .sortedByDescending { it.lastActive }
             .drop((keep - 1).coerceAtLeast(0))
             .forEach(::evict)
@@ -358,7 +359,7 @@ class TabManager(
 
     fun onTrimMemory(level: Int) {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            tabs.filter { it.webView != null && it.id != selectedId && !isProtectedAiTab(it) }.forEach(::evict)
+            tabs.filter { it.webView != null && it.id != selectedId && !isProtectedAiTab(it) && it.id != protectedFloatId }.forEach(::evict)
         } else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             evictInactive(1)
         }

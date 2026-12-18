@@ -131,6 +131,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     val blockerUpdating = container.blocker.updating
 
     private val factory = WebViewFactory(app, this)
+    var floatingTabId by mutableStateOf<String?>(null)
     val tabs = TabManager(app, viewModelScope, thumbnails, { factory }, { settings }, onPrivateSessionEnd = { sites.clearPrivate() }, onClosed = { blobDownloader.cancelTab(it.id) })
     val incognitoIsolated: Boolean get() = factory.incognitoIsolated
     val pageBridgeSupported: Boolean get() = factory.pageBridgeSupported
@@ -413,8 +414,10 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
     fun cleanRam() {
         thumbnails.trim()
         tabs.evictInactive(1)
-        val activeView = tabs.selected?.webView
-        if (activeView != null) {
+        val activeTab = tabs.selected
+        val activeView = activeTab?.webView
+        val locked = activeTab != null && tabs.isProtectedAiTab(activeTab)
+        if (activeView != null && !locked) {
             val js = "(function(){var count=0;var vh=window.innerHeight||800;" +
                 "document.querySelectorAll('article,section,pre,img,canvas,video,[data-message-author-role],[class*=message],[class*=turn]').forEach(function(el){" +
                 "var r=el.getBoundingClientRect();" +
@@ -441,7 +444,8 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         }
         val activeTab = tabs.selected
         val activeView = activeTab?.webView
-        if (activeView != null) {
+        val locked = activeTab != null && tabs.isProtectedAiTab(activeTab)
+        if (activeView != null && !locked) {
             activeView.clearCache(false)
             val js = "(function(){var count=0;var vh=window.innerHeight||800;" +
                 "if(window.__eddyBlobs){for(var k in window.__eddyBlobs){try{URL.revokeObjectURL(k);}catch(e){}delete window.__eddyBlobs[k];}}" +
