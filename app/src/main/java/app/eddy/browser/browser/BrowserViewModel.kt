@@ -1236,51 +1236,31 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         confirmDownload(tab, url, userAgent, contentDisposition, mime, length)
     }
 
+    var skipDownloadDialog = false
+
     private fun confirmDownload(tab: BrowserTab, url: String, userAgent: String, contentDisposition: String, mime: String, length: Long) {
-        // guessFileName swaps the extension to match the MIME type, but data: and blob: saves keep the page's name as written.
-        val name = listOf(URLUtil.guessFileName(url, contentDisposition, mime.ifBlank { null }), DownloadNames.forDownload(url, contentDisposition, mime))
-            .firstOrNull(DownloadNames::isExecutable)
-        // A page can start a download without the user picking anything, so an installer gets a question first.
-        if (name != null) {
-            val source = if (UrlUtils.isWebUrl(url)) url else tab.url
-            prompts.add(
-                Prompt.RiskyDownload(name, UrlUtils.displayHost(source), insecure = !UrlUtils.isHttps(source)) {
-                    startDownloadNow(tab, url, userAgent, contentDisposition, mime, length)
-                },
-            )
+        releaseDownloadTab(tab, url)
+        val rawName = DownloadNames.forDownload(url, contentDisposition, mime)
+        val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+        val sub = if (settings().downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER) java.io.File(dir, "Eddy") else dir
+        val exists = java.io.File(sub, rawName).exists()
+        val folderLabel = if (settings().downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER) "Downloads/Eddy" else "Descargas"
+        if (skipDownloadDialog && !DownloadNames.isExecutable(rawName)) {
+            startDownloadNow(tab, url, userAgent, contentDisposition, mime, length)
             return
         }
-        startDownloadNow(tab, url, userAgent, contentDisposition, mime, length)
+        prompts.add(Prompt.ConfirmDownload(rawName, exists, folderLabel) { chosen ->
+            val disp = "attachment; filename=\"${chosen.replace("\"", "")}\""
+            startDownloadNow(tab, url, userAgent, disp, mime, length)
+        })
     }
 
-    override fun onClipboardRead(tab: BrowserTab, origin: String, reply: JavaScriptReplyProxy) {
-        // Only the page on screen may ask; a background tab would get a dialog the user cannot place.
-        // The page script checks for a tap too, but a page can call the bridge directly, so check here as well
-        // (5 seconds, as Chrome's activation window), and keep at most one paste prompt open.
-        val tapped = tab.webView?.let { android.os.SystemClock.uptimeMillis() - it.lastInteraction < 5_000 } == true
-        if (tab.id != tabs.selectedId || !tapped || prompts.any { it is Prompt.Paste } ||
-            (!origin.startsWith("http://") && !origin.startsWith("https://"))
-        ) {
-            return reply.postMessage("{\"ok\":false}")
-        }
-        prompts.add(Prompt.Paste(UrlUtils.displayHost(origin), reply))
-    }
-
-    override fun onClipboardWrite(tab: BrowserTab, text: String, reply: JavaScriptReplyProxy) {
-        if (tab.id != tabs.selectedId) {
-            return reply.postMessage("{" + "\"ok\"" + ":false}")
-        }
-        val cm = app.getSystemService(ClipboardManager::class.java)
-        cm?.setPrimaryClip(android.content.ClipData.newPlainText("Eddy", text))
-        reply.postMessage("{" + "\"ok\"" + ":true}")
-    }
-
-    fun answerPaste(prompt: Prompt.Paste, allow: Boolean) {
+    fun answerConfirmDownload(prompt: Prompt.ConfirmDownload, chosenName: String?, skipNext: Boolean) {
         prompts.remove(prompt)
-        val cm = app.getSystemService(ClipboardManager::class.java)
-        val text = if (allow) runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(app)?.toString() }.getOrNull().orEmpty() else null
-        val json = if (text != null) JSONObject().put("ok", true).put("text", text) else JSONObject().put("ok", false)
-        runCatching { prompt.reply.postMessage(json.toString()) }
+        if (chosenName != null) {
+            if (skipNext) skipDownloadDialog = true
+            prompt.onConfirm(chosenName)
+        }
     }
 
     fun answerRiskyDownload(prompt: Prompt.RiskyDownload, download: Boolean) {
