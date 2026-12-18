@@ -1242,7 +1242,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
         releaseDownloadTab(tab, url)
         val rawName = DownloadNames.forDownload(url, contentDisposition, mime)
         val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-        val isEddyDir = settings.value.downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER
+        val isEddyDir = settings.downloadLocation == app.eddy.browser.data.models.DownloadLocation.EDDY_FOLDER
         val sub = if (isEddyDir) java.io.File(dir, "Eddy") else dir
         val exists = java.io.File(sub, rawName).exists()
         val folderLabel = if (isEddyDir) "Downloads/Eddy" else "Descargas"
