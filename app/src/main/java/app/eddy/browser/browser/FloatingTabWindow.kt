@@ -38,7 +38,8 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
     var xPx by remember(tab.id) { mutableFloatStateOf(((maxW - wPx) / 2f).coerceAtLeast(16f)) }
     var yPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.14f).coerceAtLeast(48f)) }
     LaunchedEffect(tab.id) {
-        val w = vm.tabs.ensureWebView(tab)
+        vm.tabs.ensureWebView(tab)
+        val w = tab.webView ?: return@LaunchedEffect
         w.onResume()
         if (w.url.isNullOrBlank() && tab.url.isNotBlank() && tab.url != "about:blank") {
             w.loadUrl(tab.url)
