@@ -16,7 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -28,15 +31,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.roundToInt
 
 @Composable
-fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit, onExpand: () -> Unit) {
+fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Boolean, onFocus: () -> Unit, onClose: () -> Unit, onExpand: () -> Unit) {
     val cfg = LocalConfiguration.current
     val den = LocalDensity.current
     val maxW = with(den) { cfg.screenWidthDp.dp.toPx() }
     val maxH = with(den) { cfg.screenHeightDp.dp.toPx() }
-    var wPx by remember(tab.id) { mutableFloatStateOf((maxW * 0.78f).coerceAtLeast(420f)) }
-    var hPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.45f).coerceAtLeast(460f)) }
-    var xPx by remember(tab.id) { mutableFloatStateOf(((maxW - wPx) / 2f).coerceAtLeast(16f)) }
-    var yPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.14f).coerceAtLeast(48f)) }
+    var wPx by remember(tab.id) { mutableFloatStateOf((maxW * 0.43f).coerceAtLeast(320f)) }
+    var hPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.38f).coerceAtLeast(300f)) }
+    var xPx by remember(tab.id) { mutableFloatStateOf(0f) }
+    var yPx by remember(tab.id) { mutableFloatStateOf(0f) }
     LaunchedEffect(tab.id, vm.tabs.selectedId) {
         vm.tabs.ensureWebView(tab)
         val w = tab.webView ?: return@LaunchedEffect
@@ -55,12 +58,12 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
         modifier = Modifier
             .offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
             .size(with(den) { wPx.toDp() }, with(den) { hPx.toDp() })
-            .shadow(12.dp, shape)
+            .shadow(if (isTransparent) 0.dp else 12.dp, shape)
             .clip(shape)
-            .border(1.5.dp, MaterialTheme.colorScheme.primary, shape),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+            .border(if (isTransparent) 1.dp else 1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (isTransparent) 0.25f else 1f), shape).pointerInput(isTransparent) { awaitPointerEventScope { while (true) { if (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) onFocus() } } },
+        color = if (isTransparent) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().alpha(if (isTransparent) 0f else 1f)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,7 +112,7 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
                                 )
                                 web
                             },
-                            update = { it.visibility = android.view.View.VISIBLE; it.isFocusable = true; it.isFocusableInTouchMode = true; it.onResume(); it.resumeTimers(); it.requestLayout() },
+                            update = { it.alpha = if (isTransparent) 0f else 1f; it.visibility = android.view.View.VISIBLE; it.isFocusable = true; it.isFocusableInTouchMode = true; it.onResume(); it.resumeTimers(); it.requestLayout() },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

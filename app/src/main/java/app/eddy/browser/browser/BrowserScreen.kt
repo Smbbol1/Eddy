@@ -306,10 +306,14 @@ fun BrowserRoot(vm: BrowserViewModel) {
                 }
 
                 val floatTab = vm.tabs.tabs.firstOrNull { it.id == vm.floatingTabId }
+        var floatTransparent by remember(floatTab?.id) { mutableStateOf(false) }
         if (floatTab != null) {
+            Box(Modifier.fillMaxSize().pointerInput(floatTab.id) { awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (ev.changes.any { it.pressed }) floatTransparent = true } } })
             FloatingTabWindow(
                 vm = vm,
                 tab = floatTab,
+                isTransparent = floatTransparent,
+                onFocus = { floatTransparent = false },
                 onClose = { vm.floatingTabId = null; vm.tabs.protectedFloatId = null },
                 onExpand = { vm.selectTab(floatTab); vm.floatingTabId = null; vm.tabs.protectedFloatId = null }
             )
