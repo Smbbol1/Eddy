@@ -133,6 +133,7 @@ class BrowserViewModel(private val app: Application) : AndroidViewModel(app), Br
 
     private val factory = WebViewFactory(app, this)
     var floatingTabId by mutableStateOf<String?>(null)
+    var floatTransparent by mutableStateOf(false)
     val tabs = TabManager(app, viewModelScope, thumbnails, { factory }, { settings }, onPrivateSessionEnd = { sites.clearPrivate() }, onClosed = { blobDownloader.cancelTab(it.id) })
     val incognitoIsolated: Boolean get() = factory.incognitoIsolated
     val pageBridgeSupported: Boolean get() = factory.pageBridgeSupported
