@@ -126,7 +126,7 @@ fun DesktopTabStrip(
                             .fillMaxHeight()
                             .clip(tabShape)
                             .background(bgColor)
-                            .pointerInput(tab.id) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); val h = withTimeoutOrNull(3000L) { while (true) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == d.id }; if (c == null || !c.pressed || (c.position - d.position).getDistance() > 24f) return@withTimeoutOrNull false } }; if (h == null) onFloatTab(tab) } }
+                            .pointerInput(tab.id) { awaitEachGesture { val d = awaitFirstDown(requireUnconsumed = false); val h = withTimeoutOrNull(2000L) { while (true) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == d.id }; if (c == null || !c.pressed || (c.position - d.position).getDistance() > 24f) return@withTimeoutOrNull false } }; if (h == null) onFloatTab(tab) } }
                                 .pointerInput(tab.id) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.OpenInFull
@@ -79,6 +81,8 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Bool
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = { val w = tab.webView; if (w != null && w.canGoBack()) w.goBack() }, modifier = Modifier.size(26.dp)) { Icon(Icons.Default.ArrowBack, contentDescription = "Atras", modifier = Modifier.size(15.dp)) }
+                IconButton(onClick = { val w = tab.webView; if (w != null && w.canGoForward()) w.goForward() }, modifier = Modifier.size(26.dp)) { Icon(Icons.Default.ArrowForward, contentDescription = "Adelante", modifier = Modifier.size(15.dp)) }
                 IconButton(onClick = { val w = tab.webView; if (w != null) { w.onResume(); if (w.url.isNullOrBlank() && tab.url.isNotBlank()) w.loadUrl(tab.url) else w.reload() } }, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Default.Refresh, contentDescription = "Actualizar", modifier = Modifier.size(15.dp))
                 }
