@@ -308,7 +308,6 @@ fun BrowserRoot(vm: BrowserViewModel) {
                 val floatTab = vm.tabs.tabs.firstOrNull { it.id == vm.floatingTabId }
         var floatTransparent by remember(floatTab?.id) { mutableStateOf(false) }
         if (floatTab != null) {
-            Box(Modifier.fillMaxSize().pointerInput(floatTab.id) { awaitPointerEventScope { while (true) { val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (ev.changes.any { it.pressed }) floatTransparent = true } } })
             FloatingTabWindow(
                 vm = vm,
                 tab = floatTab,
@@ -431,7 +430,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
         // While typing into a page the keyboard, not the toolbar, gets the space. The editor manages its own insets.
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
             if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible }, onOpenQuickPhrases = { quickPhrasesVisible = true })
-            Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier)) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier).pointerInput(floatTab?.id) { if (floatTab != null) awaitPointerEventScope { while (true) { if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.any { it.pressed }) floatTransparent = true } } }) {
                 // Keep inactive tabs with a live WebView attached to the window (locked AI tabs stay permanently anchored so they never reload).
                 vm.tabs.tabs.forEach { bgTab ->
                     val h = app.eddy.browser.util.UrlUtils.host(bgTab.url).lowercase()
@@ -452,7 +451,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     TabPeek(vm, it, if (atTop) Modifier else Modifier.statusBarsPadding()) { swipe.value - swipeDir * pageWidth }
                 }
                 if (tab != null) Box(Modifier.fillMaxSize().graphicsLayer { translationX = swipe.value }.background(MaterialTheme.colorScheme.background)) {
-                    if (!tab.isHome) WebContent(tab, visible = browsing, modifier = if (atTop) Modifier else Modifier.statusBarsPadding())
+                    if (!tab.isHome) androidx.compose.runtime.key(tab.id) { WebContent(tab, visible = browsing, modifier = if (atTop) Modifier else Modifier.statusBarsPadding()) }
                     // A link from the start page keeps the start page up until the page draws, like Chrome, so no blank
                     // frame shows between them. Same slot as before the load, so the start page does not re-animate.
                     if (tab.isHome || (!tab.painted && tab.leftHome)) {
@@ -561,7 +560,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     },
                     isTabLocked = { target -> vm.tabs.isProtectedAiTab(target) },
                     onMoveTab = vm.tabs::move,
-                    onFloatTab = { t -> vm.floatingTabId = t.id; vm.tabs.protectedFloatId = t.id },
+                    onFloatTab = { t -> vm.floatingTabId = t.id; vm.tabs.protectedFloatId = t.id; if (vm.tabs.selectedId == t.id) { val other = vm.tabs.tabs.firstOrNull { it.id != t.id && it.incognito == t.incognito } ?: vm.tabs.tabs.firstOrNull { it.id != t.id }; if (other != null) vm.selectTab(other) else vm.newTab(incognito = t.incognito) } },
                 )
             }
         }
