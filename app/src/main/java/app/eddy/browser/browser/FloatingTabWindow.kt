@@ -37,10 +37,12 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
     var hPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.45f).coerceAtLeast(460f)) }
     var xPx by remember(tab.id) { mutableFloatStateOf(((maxW - wPx) / 2f).coerceAtLeast(16f)) }
     var yPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.14f).coerceAtLeast(48f)) }
-    LaunchedEffect(tab.id) {
+    LaunchedEffect(tab.id, vm.tabs.selectedId) {
         vm.tabs.ensureWebView(tab)
         val w = tab.webView ?: return@LaunchedEffect
+        w.visibility = android.view.View.VISIBLE
         w.onResume()
+        w.resumeTimers()
         if (w.url.isNullOrBlank() && tab.url.isNotBlank() && tab.url != "about:blank") {
             w.loadUrl(tab.url)
         }
@@ -107,7 +109,7 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, onClose: () -> Unit
                                 )
                                 web
                             },
-                            update = { it.requestLayout() },
+                            update = { it.visibility = android.view.View.VISIBLE; it.isFocusable = true; it.isFocusableInTouchMode = true; it.onResume(); it.resumeTimers(); it.requestLayout() },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

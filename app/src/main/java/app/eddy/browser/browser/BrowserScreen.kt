@@ -435,7 +435,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     val isLockedAi = vm.tabs.isProtectedAiTab(bgTab)
                     val isKeepTab = !settings.batteryOptimization || bgTab.keepAliveForMedia ||
                         isYoutube || isLockedAi
-                    if (bgTab.id != tab?.id && !bgTab.isHome && bgTab.webView != null && isKeepTab) {
+                    if (bgTab.id != tab?.id && bgTab.id != vm.floatingTabId && !bgTab.isHome && bgTab.webView != null && isKeepTab) {
                         androidx.compose.runtime.key("bg_${bgTab.id}") {
                             Box(if (isYoutube || isLockedAi) Modifier.fillMaxSize().alpha(0f) else Modifier.size(1.dp).alpha(0f)) {
                                 WebContent(bgTab, visible = true)
