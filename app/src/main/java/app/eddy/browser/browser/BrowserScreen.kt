@@ -457,7 +457,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                     // frame shows between them. Same slot as before the load, so the start page does not re-animate.
                     if (tab.isHome || (!tab.painted && tab.leftHome)) {
                         HomeScreen(vm, settings, tab.incognito, contentPaddingFor(atTop))
-                    } else if (!tab.painted) {
+                    } else if (!tab.painted && tab.webView == null) {
                         // Covers the new WebView's empty white until the page draws; the toolbar shows the progress.
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                     }

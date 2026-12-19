@@ -122,7 +122,7 @@ class TabManager(
         val previous = selected
         if (previous != null && previous !== tab) {
             thumbnails.capture(previous)
-            if (!isYoutubeBgTab(previous) && !isProtectedAiTab(previous)) {
+            if (previous.id != protectedFloatId && !isYoutubeBgTab(previous) && !isProtectedAiTab(previous)) {
                 previous.webView?.onPause()
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     runCatching { previous.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_WAIVED, true) }
@@ -132,6 +132,7 @@ class TabManager(
         selectedId = tab.id
         tab.lastActive = System.currentTimeMillis()
         tab.webView?.onResume()
+        if (tab.webView != null && tab.url.isNotEmpty()) tab.painted = true
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             runCatching { tab.webView?.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
         }
