@@ -548,7 +548,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     selectedId = tab?.id,
                     heightDp = settings.row1HeightDp,
                     tabWidthDp = settings.tabWidthDp,
-                    onSelectTab = vm::selectTab,
+                    onSelectTab = { target -> if (target.id != vm.floatingTabId) vm.selectTab(target) },
                     onEditActiveTab = vm::startEditing,
                     onCloseTab = vm::closeTab,
                     onNewTab = { vm.newTab(incognito = tab?.incognito == true) },
@@ -559,7 +559,7 @@ private fun Chrome(vm: BrowserViewModel, tab: BrowserTab?, settings: Settings, a
                     },
                     isTabLocked = { target -> vm.tabs.isProtectedAiTab(target) },
                     onMoveTab = vm.tabs::move,
-                    onFloatTab = { t -> vm.floatingTabId = t.id; vm.tabs.protectedFloatId = t.id; vm.floatTransparent = false; val list = vm.tabs.tabs; val idx = list.indexOfFirst { it.id == t.id }; val next = if (list.size > 1 && idx >= 0) (1 until list.size).map { list[(idx + it) % list.size] }.firstOrNull { it.id != t.id } else null; if (next != null) vm.selectTab(next) else if (vm.tabs.selectedId == t.id) vm.newTab(incognito = t.incognito) },
+                    onFloatTab = { t -> vm.floatingTabId = t.id; vm.tabs.protectedFloatId = t.id; vm.floatTransparent = false; vm.tabs.ensureWebView(t); t.webView?.apply { visibility = android.view.View.VISIBLE; onResume(); resumeTimers() }; val list = vm.tabs.tabs; val idx = list.indexOfFirst { it.id == t.id }; val next = if (list.size > 1 && idx >= 0) (1 until list.size).map { list[(idx + it) % list.size] }.firstOrNull { it.id != t.id } else null; if (next != null && vm.tabs.selectedId != next.id) vm.selectTab(next) else if (next == null && vm.tabs.selectedId == t.id) vm.newTab(incognito = t.incognito) },
                 )
             }
         }

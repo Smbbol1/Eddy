@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -36,12 +39,19 @@ import kotlin.math.roundToInt
 fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Boolean, onFocus: () -> Unit, onClose: () -> Unit, onExpand: () -> Unit) {
     val cfg = LocalConfiguration.current
     val den = LocalDensity.current
+    val res = LocalContext.current.resources
+    val sbId = res.getIdentifier("status_bar_height", "dimen", "android")
+    val nbId = res.getIdentifier("navigation_bar_height", "dimen", "android")
+    val sysTop = if (sbId > 0) res.getDimensionPixelSize(sbId).toFloat() else 0f
+    val sysBot = if (nbId > 0) res.getDimensionPixelSize(nbId).toFloat() else 0f
+    val minY = maxOf(WindowInsets.statusBars.getTop(den).toFloat(), sysTop, with(den) { 32.dp.toPx() }) + with(den) { 8.dp.toPx() }
+    val botY = maxOf(WindowInsets.navigationBars.getBottom(den).toFloat(), sysBot, with(den) { 16.dp.toPx() }) + with(den) { 8.dp.toPx() }
     val maxW = with(den) { cfg.screenWidthDp.dp.toPx() }
-    val maxH = with(den) { cfg.screenHeightDp.dp.toPx() }
+    val maxH = (with(den) { cfg.screenHeightDp.dp.toPx() } - botY).coerceAtLeast(minY + 320f)
     var wPx by remember(tab.id) { mutableFloatStateOf((maxW * 0.43f).coerceAtLeast(320f)) }
     var hPx by remember(tab.id) { mutableFloatStateOf((maxH * 0.38f).coerceAtLeast(300f)) }
     var xPx by remember(tab.id) { mutableFloatStateOf(0f) }
-    var yPx by remember(tab.id) { mutableFloatStateOf(0f) }
+    var yPx by remember(tab.id) { mutableFloatStateOf(minY) }
     LaunchedEffect(tab.id, vm.tabs.selectedId) {
         vm.tabs.ensureWebView(tab)
         val w = tab.webView ?: return@LaunchedEffect
@@ -75,7 +85,7 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Bool
                         detectDragGestures { ch, d ->
                             ch.consume()
                             xPx = (xPx + d.x).coerceIn(0f, (maxW - wPx).coerceAtLeast(0f))
-                            yPx = (yPx + d.y).coerceIn(0f, (maxH - hPx).coerceAtLeast(0f))
+                            yPx = (yPx + d.y).coerceIn(minY, (maxH - hPx).coerceAtLeast(minY))
                         }
                     }
                     .padding(horizontal = 8.dp),
@@ -94,10 +104,10 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Bool
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onExpand, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onExpand, modifier = Modifier.size(30.dp)) {
                     Icon(Icons.Default.OpenInFull, contentDescription = "Expandir", modifier = Modifier.size(15.dp))
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
                     Icon(Icons.Default.Close, contentDescription = "Cerrar", modifier = Modifier.size(16.dp))
                 }
             }
