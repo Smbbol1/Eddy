@@ -306,7 +306,6 @@ fun BrowserRoot(vm: BrowserViewModel) {
                 }
 
                 val floatTab = vm.tabs.tabs.firstOrNull { it.id == vm.floatingTabId }
-        var floatTransparent by remember(floatTab?.id) { mutableStateOf(false) }
         if (floatTab != null) {
             FloatingTabWindow(
                 vm = vm,
@@ -416,7 +415,8 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
                 swipe.snapTo(swipe.value + if (free) dx else dx / 4)
             }
         }
-    }.pointerInput(atTop) {
+    var floatTransparent by remember(vm.floatingTabId) { mutableStateOf(false) }
+        }.pointerInput(atTop) {
         // Swiping the bar away from the screen edge opens the tab switcher.
         var dy = 0f
         detectVerticalDragGestures(
@@ -430,7 +430,7 @@ private fun BrowserPage(vm: BrowserViewModel, settings: Settings, tab: BrowserTa
         // While typing into a page the keyboard, not the toolbar, gets the space. The editor manages its own insets.
         Column(Modifier.fillMaxSize().then(if (vm.editing) Modifier else Modifier.imePadding())) {
             if (atTop) Chrome(vm, tab, settings, atTop = true, hidden = imeVisible && !vm.editing, swipe = tabSwipe, numpadActive = numpadVisible, onToggleNumpad = { numpadVisible = !numpadVisible }, onOpenQuickPhrases = { quickPhrasesVisible = true })
-            Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier).pointerInput(floatTab?.id) { if (floatTab != null) awaitPointerEventScope { while (true) { if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.any { it.pressed }) floatTransparent = true } } }) {
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (atTop) Modifier.navigationBarsPadding() else Modifier).pointerInput(vm.floatingTabId) { if (vm.floatingTabId != null) awaitPointerEventScope { while (true) { if (awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.any { it.pressed }) floatTransparent = true } } }) {
                 // Keep inactive tabs with a live WebView attached to the window (locked AI tabs stay permanently anchored so they never reload).
                 vm.tabs.tabs.forEach { bgTab ->
                     val h = app.eddy.browser.util.UrlUtils.host(bgTab.url).lowercase()
