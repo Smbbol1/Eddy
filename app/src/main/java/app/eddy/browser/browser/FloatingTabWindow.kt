@@ -44,7 +44,7 @@ fun FloatingTabWindow(vm: BrowserViewModel, tab: BrowserTab, isTransparent: Bool
     val nbId = res.getIdentifier("navigation_bar_height", "dimen", "android")
     val sysTop = if (sbId > 0) res.getDimensionPixelSize(sbId).toFloat() else 0f
     val sysBot = if (nbId > 0) res.getDimensionPixelSize(nbId).toFloat() else 0f
-    val minY = maxOf(WindowInsets.statusBars.getTop(den).toFloat(), sysTop, with(den) { 32.dp.toPx() }) + with(den) { 8.dp.toPx() }
+    val minY = maxOf(WindowInsets.statusBars.getTop(den).toFloat(), sysTop, with(den) { 24.dp.toPx() })
     val botY = maxOf(WindowInsets.navigationBars.getBottom(den).toFloat(), sysBot, with(den) { 16.dp.toPx() }) + with(den) { 8.dp.toPx() }
     val maxW = with(den) { cfg.screenWidthDp.dp.toPx() }
     val maxH = (with(den) { cfg.screenHeightDp.dp.toPx() } - botY).coerceAtLeast(minY + 320f)
