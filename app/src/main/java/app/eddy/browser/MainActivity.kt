@@ -35,6 +35,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -134,7 +135,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val capture = cameraUri
-        val uris = collected.distinct().filter { it == it.scheme == "file" || capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
+        val uris = collected.distinct().filter { it.scheme == "file" || it == capture || isForeignContent(it) }
         cameraUri = null
         callback.onReceiveValue(uris)
     }
