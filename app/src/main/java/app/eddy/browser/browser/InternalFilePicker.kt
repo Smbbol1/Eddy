@@ -348,33 +348,33 @@ private fun InternalFilePickerContent(
                         }
                         HorizontalDivider()
                     }
-                    val fmt = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
-                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 12.dp)) {
-                        items(files, key = { it.file.absolutePath }) { item ->
-                            val isSelected = !item.isDir && item.uri in selectedUris
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                    .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface.copy(alpha = 0f))
-                                    .clickable { if (item.isDir) currentDir = item.file else if (selectedUris.isEmpty()) submitUris(arrayOf(item.uri)) else toggleUri(item.uri) }
-                                    .padding(vertical = 9.dp, horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(if (item.isDir) Icons.Rounded.Folder else Icons.AutoMirrored.Rounded.InsertDriveFile, null, tint = if (item.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (!item.isDir) Text(formatFileSize(item.sizeBytes) + " · " + fmt.format(Date(item.modifiedMs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (!item.isDir) {
-                                    IconButton(onClick = { toggleUri(item.uri) }, modifier = Modifier.size(28.dp)) {
-                                        Icon(Icons.Rounded.CheckCircle, "Seleccionar", tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), modifier = Modifier.size(20.dp))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
+                    listOf(5,6,7,8,9,10).forEach{n->FilterChip(selected=gridCols==n,onClick={gridCols=n;pickerPrefs.edit().putInt("cols",n).apply()},label={Text("${n}c",fontSize=11.sp,maxLines=1,softWrap=false)})}
+                }
+                LazyVerticalGrid(columns=GridCells.Fixed(gridCols),verticalArrangement=Arrangement.spacedBy(5.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(bottom=12.dp),modifier=Modifier.fillMaxSize()){
+                    items(files,key={it.file.absolutePath}){item->
+                        val isSelected=!item.isDir&&item.uri in selectedUris
+                        val isImg=!item.isDir&&item.name.substringAfterLast(".","").lowercase() in setOf("jpg","jpeg","png","webp","gif","bmp")
+                        val thumb by produceState<Bitmap?>(null,item.file.absolutePath,isImg){
+                            value=if(isImg)withContext(Dispatchers.IO){runCatching{context.contentResolver.loadThumbnail(item.uri,Size(96,96),null)}.getOrNull()}else null
+                        }
+                        val iconSz=if(gridCols>=8)18.dp else 22.dp
+                        val chkSz=if(gridCols>=8)14.dp else 16.dp
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if(isSelected)MaterialTheme.colorScheme.primaryContainer.copy(alpha=0.55f)else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha=0.5f)).border(if(isSelected)1.5.dp else 0.dp,if(isSelected)MaterialTheme.colorScheme.primary else Color.Transparent,RoundedCornerShape(8.dp)).clickable{if(item.isDir)currentDir=item.file else if(selectedUris.isEmpty())submitUris(arrayOf(item.uri))else toggleUri(item.uri)}.padding(if(gridCols>=8)2.dp else 3.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f),contentAlignment=Alignment.Center){
+                                if(thumb!=null){Image(thumb!!.asImageBitmap(),item.name,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)))}else{Icon(if(item.isDir)Icons.Rounded.Folder else Icons.AutoMirrored.Rounded.InsertDriveFile,null,tint=if(item.isDir)Color(0xFFE6A100)else MaterialTheme.colorScheme.primary,modifier=Modifier.size(iconSz))}
+                                if(!item.isDir){
+                                    Box(Modifier.align(Alignment.TopEnd).size(chkSz).clip(CircleShape).background(MaterialTheme.colorScheme.surface.copy(alpha=0.8f)).clickable{toggleUri(item.uri)},contentAlignment=Alignment.Center){
+                                        Icon(Icons.Rounded.CheckCircle,"Seleccionar",tint=if(isSelected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=0.45f),modifier=Modifier.fillMaxSize())
                                     }
                                 }
                             }
+                            Text(item.name,fontSize=if(gridCols>=8)8.sp else 9.sp,lineHeight=if(gridCols>=8)9.sp else 10.sp,maxLines=2,overflow=TextOverflow.Ellipsis,textAlign=TextAlign.Center)
                         }
                     }
                 }
             }
+        }
         }
         if (selectedUris.isNotEmpty()) {
             Button(onClick = { submitUris(selectedUris.toTypedArray()) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
