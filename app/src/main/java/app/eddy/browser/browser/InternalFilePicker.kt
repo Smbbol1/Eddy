@@ -82,12 +82,14 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -182,6 +184,8 @@ private fun InternalFilePickerContent(
 ) {
     val context = LocalContext.current
     val accepts = request.params.acceptTypes.joinToString(",").lowercase()
+    val pickerPrefs = remember { context.getSharedPreferences("eddy_picker", Context.MODE_PRIVATE) }
+    var gridCols by remember { mutableIntStateOf(pickerPrefs.getInt("cols", 5).coerceIn(5, 10)) }
     var tabIndex by remember { mutableIntStateOf(if ("image" in accepts && "*/*" !in accepts) 0 else 1) }
     val selectedUris = remember { mutableStateListOf<Uri>() }
     val mediaPerm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
