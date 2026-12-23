@@ -1,4 +1,5 @@
 package app.eddy.browser.browser
+import androidx.compose.ui.text.style.TextAlign
 
 import android.Manifest
 import android.content.ContentUris
