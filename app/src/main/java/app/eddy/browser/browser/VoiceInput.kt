@@ -274,6 +274,7 @@ fun ToolbarContinuousVoiceButton(
         }
     }
 
+    val curTab by rememberUpdatedState(tab)
     val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(context) }
     DisposableEffect(recognizer) {
         onDispose {
@@ -287,7 +288,7 @@ fun ToolbarContinuousVoiceButton(
     LaunchedEffect(tab?.id, home) { if (active) { active = false; partialLen = 0; runCatching { recognizer.cancel() } } }
     LaunchedEffect(active, tab) { var lastSig = SmartClipboardHelper.voiceAutoStopSignal.get(); while (active) { delay(220); val curSig = SmartClipboardHelper.voiceAutoStopSignal.get(); if (curSig != lastSig) { active = false; partialLen = 0; runCatching { recognizer.stopListening() }; break }; tab?.webView?.evaluateJavascript("(function(){var f=!!window.__eddyChatSubmitted;window.__eddyChatSubmitted=false;var u=!!window.__eddyUserTouched;window.__eddyUserTouched=false;return (f?'S':'')+(u?'U':'')})()") { res -> if (res != null && res.contains("U")) { partialLen = 0 }; if (res != null && res.contains("S") && active) { active = false; partialLen = 0; runCatching { recognizer.stopListening() } } } } }
 
-    DisposableEffect(recognizer, tab) {
+    DisposableEffect(recognizer) {
         recognizer.setRecognitionListener(object : RecognitionListener {
             private fun best(results: Bundle?) =
                 results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
@@ -295,13 +296,13 @@ fun ToolbarContinuousVoiceButton(
             override fun onPartialResults(partialResults: Bundle?) {
                 if (!active) return
                 val txt = best(partialResults) ?: return
-                partialLen = SmartClipboardHelper.injectVoiceSegment(tab, txt, isFinal = false, prevPartialLen = partialLen)
+                partialLen = SmartClipboardHelper.injectVoiceSegment(curTab, txt, isFinal = false, prevPartialLen = partialLen)
             }
 
             override fun onResults(results: Bundle?) {
                 val txt = best(results)
                 if (txt != null) {
-                    partialLen = SmartClipboardHelper.injectVoiceSegment(tab, txt, isFinal = true, prevPartialLen = partialLen)
+                    partialLen = SmartClipboardHelper.injectVoiceSegment(curTab, txt, isFinal = true, prevPartialLen = partialLen)
                 } else {
                     partialLen = 0
                 }
@@ -345,7 +346,8 @@ fun ToolbarContinuousVoiceButton(
             active = true
             partialLen = 0
             haptics.confirm()
-            runCatching { recognizer.startListening(buildIntent()) }
+            tab?.webView?.evaluateJavascript("window.__eddyChatSubmitted=false;window.__eddyUserTouched=false;",null)
+            runCatching { recognizer.cancel(); recognizer.startListening(buildIntent()) }
         }
     }
 

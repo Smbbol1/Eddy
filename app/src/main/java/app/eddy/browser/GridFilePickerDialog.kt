@@ -5,6 +5,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -34,16 +38,16 @@ var dir by remember{mutableStateOf(Environment.getExternalStoragePublicDirectory
 val sel=remember{mutableStateListOf<File>()}
 var rev by remember{mutableIntStateOf(0)}
 val perm=if(Build.VERSION.SDK_INT>=33)Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-var ok by remember{mutableStateOf(ContextCompat.checkSelfPermission(ctx,perm)==PackageManager.PERMISSION_GRANTED)}
+fun chk(c:Context,p:String)=if(Build.VERSION.SDK_INT>=30)Environment.isExternalStorageManager()else ContextCompat.checkSelfPermission(c,p)==PackageManager.PERMISSION_GRANTED;var ok by remember{mutableStateOf(chk(ctx,perm))};val lo=LocalLifecycleOwner.current;DisposableEffect(lo){val o=LifecycleEventObserver{_,e->if(e==Lifecycle.Event.ON_RESUME){ok=chk(ctx,perm);rev++}};lo.lifecycle.addObserver(o);onDispose{lo.lifecycle.removeObserver(o)}}
 val lp=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){ok=it;rev++}
 LaunchedEffect(Unit){if(!ok)lp.launch(perm)}
-val items=remember(dir,rev,ok){(dir.listFiles()?.toList()?:emptyList()).sortedWith(compareBy({!it.isDirectory},{it.name.lowercase()}))}
+val items=remember(dir,rev,ok){(dir.listFiles()?.toList()?:emptyList()).sortedWith(compareBy({!it.isDirectory},{-it.lastModified()}))}
 Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
 Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
 Column(Modifier.fillMaxSize().padding(10.dp)){
 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
 Text("Adjuntar (${sel.size})",style=MaterialTheme.typography.titleMedium,modifier=Modifier.weight(1f))
-TextButton(onClick=onSystem){Text("Sistema")}
+if(!ok&&Build.VERSION.SDK_INT>=30)TextButton(onClick={ctx.startActivity(android.content.Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+ctx.packageName)))}){Text("Permiso")};TextButton(onClick=onSystem){Text("Sistema")}
 Button(enabled=sel.isNotEmpty(),onClick={onSelect(sel.map{Uri.fromFile(it)}.toTypedArray())}){Text("OK")}
 IconButton(onClick=onDismiss){Icon(Icons.Default.Close,"Cerrar")}
 }
@@ -62,7 +66,7 @@ val chk=sel.contains(f)
 val pad=if(cols>=8)2.dp else 4.dp
 Column(Modifier.clip(RoundedCornerShape(8.dp)).background(if(chk)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha=0.4f)).clickable{if(f.isDirectory)dir=f else if(chk)sel.remove(f) else sel.add(f)}.padding(pad),horizontalAlignment=Alignment.CenterHorizontally){
 Box(Modifier.fillMaxWidth().aspectRatio(1f)){
-Icon(if(f.isDirectory)Icons.Default.Folder else Icons.Default.InsertDriveFile,null,modifier=Modifier.fillMaxSize(0.68f).align(Alignment.Center),tint=if(f.isDirectory)Color(0xFFE6A100) else MaterialTheme.colorScheme.primary)
+Icon(if(f.isDirectory)Icons.Default.Folder else Icons.Default.InsertDriveFile,null,modifier=Modifier.fillMaxSize(0.56f).align(Alignment.Center),tint=if(f.isDirectory)Color(0xFFE6A100) else MaterialTheme.colorScheme.primary)
 if(!f.isDirectory){
 val bsz=if(cols>=8)14.dp else 18.dp
 Box(Modifier.align(Alignment.TopEnd).size(bsz).clip(RoundedCornerShape(3.dp)).background(if(chk)MaterialTheme.colorScheme.primary else Color.Black.copy(alpha=0.35f)).border(1.dp,Color.White,RoundedCornerShape(3.dp))){
