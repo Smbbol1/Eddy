@@ -8,6 +8,7 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -37,7 +38,10 @@ var dir by remember{mutableStateOf(Environment.getExternalStoragePublicDirectory
 val sel=remember{mutableStateListOf<File>()}
 var rev by remember{mutableIntStateOf(0)}
 val perm=if(Build.VERSION.SDK_INT>=33)Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
-fun chk(c:Context,p:String)=if(Build.VERSION.SDK_INT>=30)Environment.isExternalStorageManager()else ContextCompat.checkSelfPermission(c,p)==PackageManager.PERMISSION_GRANTED;var ok by remember{mutableStateOf(chk(ctx,perm))};val lo=LocalLifecycleOwner.current;DisposableEffect(lo){val o=LifecycleEventObserver{_,e->if(e==Lifecycle.Event.ON_RESUME){ok=chk(ctx,perm);rev++}};lo.lifecycle.addObserver(o);onDispose{lo.lifecycle.removeObserver(o)}}
+fun chk(c:Context,p:String)=if(Build.VERSION.SDK_INT>=30)Environment.isExternalStorageManager()else ContextCompat.checkSelfPermission(c,p)==PackageManager.PERMISSION_GRANTED
+val lo=LocalLifecycleOwner.current
+var ok by remember{mutableStateOf(chk(ctx,perm))}
+DisposableEffect(lo){val o=LifecycleEventObserver{_,e->if(e==Lifecycle.Event.ON_RESUME){ok=chk(ctx,perm);rev++}};lo.lifecycle.addObserver(o);onDispose{lo.lifecycle.removeObserver(o)}}
 val lp=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){ok=it;rev++}
 LaunchedEffect(Unit){if(!ok)lp.launch(perm)}
 val items=remember(dir,rev,ok){(dir.listFiles()?.toList()?:emptyList()).sortedWith(compareBy({!it.isDirectory},{-it.lastModified()}))}
