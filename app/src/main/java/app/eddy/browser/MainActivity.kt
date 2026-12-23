@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraUri: Uri? = null
+    private var pickerParams by androidx.compose.runtime.mutableStateOf<WebChromeClient.FileChooserParams?>(null)
     private var permissionWaiter: CompletableDeferred<Map<String, Boolean>>? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -133,7 +134,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val capture = cameraUri
-        val uris = collected.distinct().filter { it == capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
+        val uris = collected.distinct().filter { it == it.scheme == "file" || capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
         cameraUri = null
         callback.onReceiveValue(uris)
     }
@@ -179,6 +180,7 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(vm.fullscreen) { if (customView == null) applySystemBars() }
             BrowserRoot(vm)
+                pickerParams?.let { prm -> GridFilePickerDialog(onSelect = { uris -> pickerParams = null; val cb = fileCallback; fileCallback = null; cb?.onReceiveValue(uris) }, onSystem = { pickerParams = null; launchSystemFileChooser(prm) }, onDismiss = { pickerParams = null; fileCallback?.onReceiveValue(null); fileCallback = null }) }
         }
         lifecycleScope.launch {
             // A permission dialog/file picker can stop this Activity. Do not cancel the
@@ -375,20 +377,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun launchFileChooser(effect: UiEffect.ChooseFile) {
+    private fun launchFileChooser(effect: UiEffect.ChooseFile) {
         fileCallback?.onReceiveValue(null)
         fileCallback = effect.callback
-        val params = effect.params
+        pickerParams = effect.params
+    }
+
+    private fun launchSystemFileChooser(params: WebChromeClient.FileChooserParams) {
         val accepts = params.acceptTypes.joinToString(",")
         val wantsPhoto = accepts.isBlank() || "image" in accepts || "*/*" in accepts
         val wantsVideo = "video" in accepts
         var cameraAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         // A site that explicitly asks for camera capture justifies the permission prompt; a plain upload does not.
         if (!cameraAllowed && params.isCaptureEnabled && (wantsPhoto || wantsVideo)) {
-            val waiter = CompletableDeferred<Map<String, Boolean>>()
-            permissionWaiter = waiter
             permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-            cameraAllowed = waiter.await()[Manifest.permission.CAMERA] == true
         }
         val extra = mutableListOf<Intent>()
         var hasCameraIntent = false

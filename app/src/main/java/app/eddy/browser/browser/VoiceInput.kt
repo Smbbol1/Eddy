@@ -284,10 +284,10 @@ fun ToolbarContinuousVoiceButton(
     DisposableEffect(active) { if (active) { runCatching { am?.adjustStreamVolume(1, -100, 0); am?.adjustStreamVolume(5, -100, 0) } }; onDispose { runCatching { am?.adjustStreamVolume(1, 100, 0); am?.adjustStreamVolume(5, 100, 0) } } }
     var blinkOn by remember { mutableStateOf(true) }
     LaunchedEffect(active) { if (!active) { blinkOn = true; return@LaunchedEffect }; while (active) { blinkOn = true; delay(420); blinkOn = false; delay(420) } }
-    LaunchedEffect(tab?.id, tab?.url, home) { if (active) { active = false; partialLen = 0; runCatching { recognizer.cancel() } } }
+    LaunchedEffect(tab?.id, home) { if (active) { active = false; partialLen = 0; runCatching { recognizer.cancel() } } }
     LaunchedEffect(active, tab) { var lastSig = SmartClipboardHelper.voiceAutoStopSignal.get(); while (active) { delay(220); val curSig = SmartClipboardHelper.voiceAutoStopSignal.get(); if (curSig != lastSig) { active = false; partialLen = 0; runCatching { recognizer.stopListening() }; break }; tab?.webView?.evaluateJavascript("(function(){var f=!!window.__eddyChatSubmitted;window.__eddyChatSubmitted=false;var u=!!window.__eddyUserTouched;window.__eddyUserTouched=false;return (f?'S':'')+(u?'U':'')})()") { res -> if (res != null && res.contains("U")) { partialLen = 0 }; if (res != null && res.contains("S") && active) { active = false; partialLen = 0; runCatching { recognizer.stopListening() } } } } }
 
-    DisposableEffect(recognizer, tab, active) {
+    DisposableEffect(recognizer, tab) {
         recognizer.setRecognitionListener(object : RecognitionListener {
             private fun best(results: Bundle?) =
                 results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf { it.isNotBlank() }
