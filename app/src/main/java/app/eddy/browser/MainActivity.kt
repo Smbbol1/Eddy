@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val capture = cameraUri
-        val uris = collected.distinct().filter { it.scheme == "file" || it == capture || isForeignContent(it) }
+        val uris = collected.distinct().filter { it.scheme == "file" || it == capture || isForeignContent(it) }.toTypedArray().takeIf { it.isNotEmpty() }
         cameraUri = null
         callback.onReceiveValue(uris)
     }
